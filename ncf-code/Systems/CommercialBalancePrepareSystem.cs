@@ -35,6 +35,9 @@ namespace NoCustomersFix.Systems
         private int m_CandidateLimit = kInitialSnapshotCandidates;
         private int m_LastCapturedLimit = kInitialSnapshotCandidates;
         private bool m_WasLowWarningMode;
+        private int m_ZeroYieldStreak;
+        private int m_ZeroYieldSkipsRemaining;
+        private int m_ZeroYieldProbeCount;
         private EntityQuery m_HouseholdQuery;
         private NativeList<Entity> m_ReadyHouseholds;
 
@@ -49,6 +52,7 @@ namespace NoCustomersFix.Systems
         private int m_PerfPrepareScheduled;
         private int m_PerfCappedSnapshots;
         private int m_PerfExpandedLimits;
+        private int m_PerfZeroYieldSkips;
         private long m_PerfPreviousWaitTicks;
         private long m_PerfSetupScheduleTicks;
 
@@ -77,6 +81,7 @@ namespace NoCustomersFix.Systems
                 $"capped={m_PerfCappedSnapshots} " +
                 $"expanded={m_PerfExpandedLimits} " +
                 $"candidateLimit={m_CandidateLimit} " +
+                $"zeroYieldStreak={m_ZeroYieldStreak} zeroYieldSkips={m_PerfZeroYieldSkips} " +
                 $"previousWaitMs={(m_PerfPreviousWaitTicks * ms):F1} " +
                 $"setupScheduleMs={(m_PerfSetupScheduleTicks * ms):F1}");
 
@@ -84,6 +89,7 @@ namespace NoCustomersFix.Systems
             m_PerfPrepareScheduled = 0;
             m_PerfCappedSnapshots = 0;
             m_PerfExpandedLimits = 0;
+            m_PerfZeroYieldSkips = 0;
             m_PerfPreviousWaitTicks = 0;
             m_PerfSetupScheduleTicks = 0;
         }
@@ -165,6 +171,9 @@ namespace NoCustomersFix.Systems
             m_CandidateLimit = kInitialSnapshotCandidates;
             m_LastCapturedLimit = kInitialSnapshotCandidates;
             m_WasLowWarningMode = false;
+            m_ZeroYieldStreak = 0;
+            m_ZeroYieldSkipsRemaining = 0;
+            m_ZeroYieldProbeCount = 0;
 
             // All mods have registered by city load, regardless of OnLoad order.
             if (GetType() == typeof(CommercialBalancePrepareSystem))
@@ -176,6 +185,7 @@ namespace NoCustomersFix.Systems
             m_PerfPrepareScheduled = 0;
             m_PerfCappedSnapshots = 0;
             m_PerfExpandedLimits = 0;
+            m_PerfZeroYieldSkips = 0;
             m_PerfPreviousWaitTicks = 0;
             m_PerfSetupScheduleTicks = 0;
 #endif
@@ -194,8 +204,16 @@ namespace NoCustomersFix.Systems
                 return;
             }
 #if NCF_PERF_TEST
-            if (!Mod.BalancingEnabled)
+            if (!Mod.HouseholdCorrectionEnabled)
             {
+                m_SnapshotJob.Complete();
+                m_ReadyHouseholds.Clear();
+                m_CapturedSimulationFrame = uint.MaxValue;
+                m_ZeroYieldStreak = 0;
+                m_ZeroYieldSkipsRemaining = 0;
+                m_ZeroYieldProbeCount = 0;
+                m_CandidateLimit = m_WasLowWarningMode
+                    ? kLowWarningSnapshotCandidates : kInitialSnapshotCandidates;
                 return;
             }
 #endif
@@ -241,6 +259,19 @@ namespace NoCustomersFix.Systems
                 m_CandidateLimit = lowWarningMode
                     ? kLowWarningSnapshotCandidates
                     : kInitialSnapshotCandidates;
+                m_ZeroYieldStreak = 0;
+                m_ZeroYieldSkipsRemaining = 0;
+                m_ZeroYieldProbeCount = 0;
+            }
+
+            if (m_ZeroYieldSkipsRemaining > 0)
+            {
+                m_ZeroYieldSkipsRemaining--;
+#if DEBUG || NCF_PERF_TEST
+                m_PerfZeroYieldSkips++;
+                RecordPreparePerf(perfStart, perfAfterPrevious, false);
+#endif
+                return;
             }
 
             uint simulationFrame = m_SimulationSystem.frameIndex;
@@ -277,19 +308,39 @@ namespace NoCustomersFix.Systems
 #endif
         }
 
-        // Expand the candidate prefix only when a correction needs more.
-        internal void ReportCorrectionResult(bool remainingBudget)
+        // Vanilla 1.7 creates needs without the old retail probability throttle.
+        // An unused budget alone is no longer evidence that a larger scan helps.
+        internal void ReportCorrectionResult(int injectedNeeds, bool remainingBudget)
         {
             if (m_CapturedSimulationFrame == uint.MaxValue)
             {
                 return;
             }
 
+            int initialLimit = m_WasLowWarningMode
+                ? kLowWarningSnapshotCandidates : kInitialSnapshotCandidates;
+            if (injectedNeeds == 0 && remainingBudget)
+            {
+                // Occasionally search beyond the small prefix, so a city with
+                // eligible households later in a bucket can recover. Seventeen
+                // probes avoids aliasing this wider search to a power-of-two bucket.
+                m_ZeroYieldProbeCount = (m_ZeroYieldProbeCount + 1) % 17;
+                m_CandidateLimit = m_ZeroYieldProbeCount == 0
+                    ? kMaximumSnapshotCandidates : initialLimit;
+                m_ZeroYieldStreak = System.Math.Min(9, m_ZeroYieldStreak + 1);
+                int stage = m_ZeroYieldStreak / 3;
+                // Keep probing. Skip 2/4/8 eligible passes after 3/6/9 empty
+                // results; the odd probe period avoids locking to one bucket.
+                m_ZeroYieldSkipsRemaining = stage == 0 ? 0 : 1 << stage;
+                return;
+            }
+
+            m_ZeroYieldStreak = 0;
+            m_ZeroYieldSkipsRemaining = 0;
+            m_ZeroYieldProbeCount = 0;
             if (!remainingBudget)
             {
-                m_CandidateLimit = m_WasLowWarningMode
-                    ? kLowWarningSnapshotCandidates
-                    : kInitialSnapshotCandidates;
+                m_CandidateLimit = initialLimit;
                 return;
             }
 

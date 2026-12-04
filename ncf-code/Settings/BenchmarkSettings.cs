@@ -36,6 +36,15 @@ namespace NoCustomersFix.Settings
         [SettingsUISection("Benchmark", "Mode")]
         public bool EnableProductionRelief { get; set; }
 
+        [SettingsUISection("Benchmark", "Mode")]
+        public bool EnableHouseholdCorrection { get; set; }
+
+        [SettingsUISection("Benchmark", "Mode")]
+        public bool EnableLeisureBoost { get; set; }
+
+        [SettingsUISection("Benchmark", "Mode")]
+        public bool EnableHotelBooking { get; set; }
+
         private void OnBalancingChanged(bool enabled)
         {
             LogUtils.Info(
@@ -48,6 +57,9 @@ namespace NoCustomersFix.Settings
             EnableBalancing = true;
             DeferHotelBookingToTourismOverhaul = true;
             EnableProductionRelief = true;
+            EnableHouseholdCorrection = true;
+            EnableLeisureBoost = true;
+            EnableHotelBooking = true;
         }
     }
 }

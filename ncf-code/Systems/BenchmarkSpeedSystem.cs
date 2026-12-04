@@ -29,6 +29,10 @@ namespace NoCustomersFix.Systems
         private long m_NextSampleTick;
         private int m_SampledHour = -1;
         private bool m_SampledBalancingEnabled = true;
+        private int m_SampledConfiguration = -1;
+        private string m_SampledDescription = string.Empty;
+        private float m_SampledSelectedSpeed;
+        private long m_RunStartTick;
         private EntityQuery m_IconQuery;
         private EntityQuery m_CompanyNotificationQuery;
         private int m_HourStartNec = -1;
@@ -63,6 +67,8 @@ namespace NoCustomersFix.Systems
             m_HourStartNec = -1;
             m_HourEndNec = -1;
             m_SampledBalancingEnabled = Mod.BalancingEnabled;
+            m_SampledConfiguration = -1;
+            m_RunStartTick = Stopwatch.GetTimestamp();
             m_NextSampleTick = 0;
             Mod.ApplyBenchmarkModeOnCityLoad();
         }
@@ -76,19 +82,6 @@ namespace NoCustomersFix.Systems
         protected override void OnUpdate()
         {
             long now = Stopwatch.GetTimestamp();
-            if (m_NextSampleTick == 0)
-            {
-                m_NextSampleTick = now + kSampleSeconds * Stopwatch.Frequency;
-                return;
-            }
-
-            if (now < m_NextSampleTick)
-            {
-                return;
-            }
-
-            m_NextSampleTick = now + kSampleSeconds * Stopwatch.Frequency;
-
             int minuteOfDay = (int)(m_TimeSystem.normalizedTime * 1440f);
             int hour = (minuteOfDay / 60) % 24;
             int minute = minuteOfDay % 60;
@@ -97,16 +90,41 @@ namespace NoCustomersFix.Systems
             bool balancingEnabled = Mod.BalancingEnabled;
             string mode = balancingEnabled ? "ON" : "OFF";
 
-            // A live switch starts a new sample window; never mix ON and OFF.
-            if (m_SampledHour != hour ||
-                m_SampledBalancingEnabled != balancingEnabled)
+            int configuration = Mod.BenchmarkModeKey;
+            bool settingsChanged = m_SampledConfiguration != configuration;
+            bool speedChanged = Math.Abs(m_SampledSelectedSpeed - selected) > 0.001f;
+            // Observe changes every update, not just once per ten-second sample.
+            // Different fixes or requested speeds must never share an average.
+            if (m_SampledHour != hour || settingsChanged || speedChanged)
             {
                 WriteHourlySummary();
                 m_SampledHour = hour;
                 m_SampledBalancingEnabled = balancingEnabled;
+                m_SampledConfiguration = configuration;
+                m_SampledDescription = Mod.BenchmarkModeDescription;
+                m_SampledSelectedSpeed = selected;
                 m_HourStartNec = -1;
                 m_HourEndNec = -1;
+                if (settingsChanged)
+                {
+                    LogUtils.Info("[NCF-BENCHMARK] effective mode=" + mode + " " + m_SampledDescription);
+                }
+                if (settingsChanged || speedChanged)
+                {
+                    // Let the game's smoothed-speed estimate settle after a change.
+                    m_NextSampleTick = now + kSampleSeconds * Stopwatch.Frequency;
+                }
             }
+
+            if (m_NextSampleTick == 0 || now < m_NextSampleTick)
+            {
+                if (m_NextSampleTick == 0)
+                {
+                    m_NextSampleTick = now + kSampleSeconds * Stopwatch.Frequency;
+                }
+                return;
+            }
+            m_NextSampleTick = now + kSampleSeconds * Stopwatch.Frequency;
 
             int necIcons = CountNecIcons();
             if (necIcons >= 0)
@@ -119,18 +137,19 @@ namespace NoCustomersFix.Systems
                 m_HourEndNec = necIcons;
             }
 
-            // Compare hourly averages at the same requested ASS target.
-            // Exclude pauses, loading, and accidental 1x selections.
-            if (selected >= 7.99f && selected <= 8.01f)
+            // Supports vanilla speeds and optional speed mods without a dependency.
+            if (selected > 0f && !float.IsNaN(actual) && !float.IsInfinity(actual) && actual >= 0f)
             {
                 m_HourlySpeeds.Add(actual);
             }
 
             LogUtils.Info(
                 "[NCF-SPEED] " +
+                m_SampledDescription + " " +
                 $"mode={mode} cityTime={hour:D2}:{minute:D2} " +
                 $"selected={selected:F2} actual={actual:F3} " +
-                $"frame={m_SimulationSystem.frameIndex} necIcons={necIcons}");
+                $"frame={m_SimulationSystem.frameIndex} necIcons={necIcons} " +
+                $"elapsedRealMinutes={(now - m_RunStartTick) / (60.0 * Stopwatch.Frequency):F2}");
         }
 
         private int CountNecIcons()
@@ -182,7 +201,8 @@ namespace NoCustomersFix.Systems
             LogUtils.Info(
                 "[NCF-SPEED-HOUR] " +
                 $"mode={(m_SampledBalancingEnabled ? "ON" : "OFF")} " +
-                $"hour={m_SampledHour:D2} selected=8.00 " +
+                m_SampledDescription + " " +
+                $"hour={m_SampledHour:D2} selected={m_SampledSelectedSpeed:F2} " +
                 $"samples={n} avg={sum / n:F3} median={median:F3} " +
                 $"min={sorted[0]:F3} max={sorted[n - 1]:F3} " +
                 $"necStart={m_HourStartNec} necEnd={m_HourEndNec}");

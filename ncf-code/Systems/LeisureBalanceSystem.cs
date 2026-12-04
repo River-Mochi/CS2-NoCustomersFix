@@ -151,12 +151,16 @@ namespace NoCustomersFix.Systems
         protected override void OnUpdate()
         {
 #if NCF_PERF_TEST
-            if (!Mod.BalancingEnabled)
+            if (!Mod.LeisureBoostEnabled)
             {
                 // Restore the vanilla factor when disabled in a loaded city.
                 RestoreBaselineIfOwned();
                 ResetState();
-                return;
+                // Keep the hourly read-only comparison available in OFF mode.
+                if (!IsTargetDiagnosticHourDue())
+                {
+                    return;
+                }
             }
 #endif
             if (m_LeisureParametersQuery.CalculateEntityCount() != 1)
@@ -194,6 +198,10 @@ namespace NoCustomersFix.Systems
             int desiredFactor = CalculateDesiredFactor(pressure);
 
 #if NCF_PERF_TEST
+            if (!Mod.LeisureBoostEnabled)
+            {
+                desiredFactor = currentFactor;
+            }
             EndTargetDiagnostics(pressure, currentFactor, desiredFactor);
 #endif
 #if DEBUG
@@ -294,14 +302,15 @@ namespace NoCustomersFix.Systems
         private int CalculateDesiredFactor(LeisurePressure pressure)
         {
             // Strong (37.5% of baseline) only for widespread Leisure pressure.
-            // With vanilla 512 this is 192.
+            // With the 1.7 default of 128 this is 48. Only the seek roll is
+            // affected; wellbeing, cooldown, travel and destination rules remain.
             if (ShouldUseStrongMode(pressure))
             {
                 return math.max(1, (m_BaselineFactor * 3) / 8);
             }
 
             // Any struggling Leisure company still gets preventive help.
-            // Medium uses 75% of the vanilla factor (384 with baseline 512).
+            // Medium uses 75% of the baseline (96 with the 1.7 default of 128).
             if (pressure.StrongCount > 0 || pressure.MediumCount > 0)
             {
                 return math.max(1, (m_BaselineFactor * 3) / 4);

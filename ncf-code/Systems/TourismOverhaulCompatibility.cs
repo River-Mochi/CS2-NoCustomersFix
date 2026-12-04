@@ -28,9 +28,46 @@ namespace NoCustomersFix.Systems
 
         private static Type? s_TourismOverhaulType;
         private static Type? s_CustomTourismType;
-        private static bool s_Discovered;
+        private static volatile bool s_Discovered;
+        private static bool s_Listening;
         private static World? s_LastWorld;
         private static int s_LastDecision = -1;
+
+        internal static void Start()
+        {
+            if (!s_Listening)
+            {
+                AppDomain.CurrentDomain.AssemblyLoad += OnAssemblyLoad;
+                s_Listening = true;
+            }
+            RefreshDiscovery();
+        }
+
+        internal static void Stop()
+        {
+            if (s_Listening)
+            {
+                AppDomain.CurrentDomain.AssemblyLoad -= OnAssemblyLoad;
+                s_Listening = false;
+            }
+            s_TourismOverhaulType = null;
+            s_CustomTourismType = null;
+            s_LastWorld = null;
+            RefreshDiscovery();
+        }
+
+        internal static void RefreshDiscovery()
+        {
+            s_Discovered = false;
+            s_LastDecision = -1;
+        }
+
+        private static void OnAssemblyLoad(object? sender, AssemblyLoadEventArgs args)
+        {
+            // Only invalidate here; discovery and ECS access stay on the game
+            // thread. Enabled state is checked live on every booking decision.
+            s_Discovered = false;
+        }
 
         private static void Discover()
         {
@@ -40,6 +77,8 @@ namespace NoCustomersFix.Systems
             }
 
             s_Discovered = true;
+            s_TourismOverhaulType = null;
+            s_CustomTourismType = null;
             Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
             for (int i = 0; i < assemblies.Length; i++)
             {

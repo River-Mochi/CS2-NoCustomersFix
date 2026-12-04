@@ -145,6 +145,13 @@ namespace NoCustomersFix.Systems
                 serviceCompanyDatas,
                 industrialProcessDatas,
                 resourceDatas);
+#if NCF_PERF_TEST
+            // Hotel cadence still needs the pressure scan when shopping is OFF.
+            if (!Mod.HouseholdCorrectionEnabled)
+            {
+                return;
+            }
+#endif
 #if DEBUG || NCF_PERF_TEST
             long perfAfterPressure = System.Diagnostics.Stopwatch.GetTimestamp();
 #endif
@@ -479,6 +486,7 @@ namespace NoCustomersFix.Systems
 
             // Hitting the 24-need cap must not expand the next snapshot.
             m_PrepareSystem.ReportCorrectionResult(
+                correctiveNeedsThisUpdate,
                 !hitCorrectionLimit &&
                     (m_RemainingInjectionBudget > 0 ||
                         m_RemainingVehicleBudget > 0));

@@ -57,6 +57,26 @@
              BalancingEnabled &&
              (s_BenchmarkSettings?.EnableProductionRelief ?? true);
 
+         internal static bool HouseholdCorrectionEnabled =>
+             BalancingEnabled && (s_BenchmarkSettings?.EnableHouseholdCorrection ?? true);
+
+         internal static bool LeisureBoostEnabled =>
+             BalancingEnabled && (s_BenchmarkSettings?.EnableLeisureBoost ?? true);
+
+         internal static bool HotelBookingEnabled =>
+             BalancingEnabled && (s_BenchmarkSettings?.EnableHotelBooking ?? true);
+
+         // Effective configuration, used to keep benchmark windows separate.
+         internal static int BenchmarkModeKey =>
+             (BalancingEnabled ? 1 : 0) | (HouseholdCorrectionEnabled ? 2 : 0) |
+             (LeisureBoostEnabled ? 4 : 0) | (ProductionReliefEnabled ? 8 : 0) |
+             (HotelBookingEnabled ? 16 : 0) | (DeferHotelBookingToTourismOverhaul ? 32 : 0);
+
+         internal static string BenchmarkModeDescription =>
+             $"config={BenchmarkModeKey} householdCorrection={HouseholdCorrectionEnabled} " +
+             $"leisureBoost={LeisureBoostEnabled} productionRelief={ProductionReliefEnabled} " +
+             $"hotelBooking={HotelBookingEnabled} deferTourism={DeferHotelBookingToTourismOverhaul}";
+
          internal static bool DeferHotelBookingToTourismOverhaul =>
              s_BenchmarkSettings?.DeferHotelBookingToTourismOverhaul ?? true;
 
@@ -64,10 +84,9 @@
          {
              LogUtils.Info(
                  "[NCF-BENCHMARK] city load mode=" +
-                 (BalancingEnabled ? "ON (normal fixes + logging)" :
+                 (BalancingEnabled ? "ON (selected fixes + logging)" :
                      "OFF (logging only; all balancing updates skipped)") +
-                 $" productionRelief={(ProductionReliefEnabled ? "ON" : "OFF")}" +
-                 $" skipNCFHotelBookingsWhenTourismModActive={DeferHotelBookingToTourismOverhaul}");
+                 " " + BenchmarkModeDescription);
              if (!BalancingEnabled)
              {
                  LogUtils.Info("[NCF-TO] NCF hotel bookings: DISABLED (NCF balancing OFF).");
@@ -80,6 +99,7 @@
          public void OnLoad(UpdateSystem updateSystem)
          {
              LogUtils.Configure(ModId, s_Log);
+             TourismOverhaulCompatibility.Start();
 
 #if DEBUG
             LogUtils.Info($"{ModName} v{ModVersion} DEBUG loaded");
@@ -148,13 +168,14 @@
              updateSystem.UpdateBefore<CommercialProductionReliefPrepareSystem,ServiceCompanySystem>(SystemUpdatePhase.GameSimulation);
              updateSystem.UpdateAfter<CommercialProductionReliefRestoreSystem,ServiceCompanySystem>(SystemUpdatePhase.GameSimulation);
 
- #if DEBUG
+ #if DEBUG || NCF_PERF_TEST
              updateSystem.UpdateAfter<PathHealthSystem,CommercialBalanceSystem>(SystemUpdatePhase.GameSimulation);
  #endif
          }
 
          public void OnDispose()
          {
+             TourismOverhaulCompatibility.Stop();
          }
      }
  }

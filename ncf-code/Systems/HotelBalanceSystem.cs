@@ -152,6 +152,7 @@ namespace NoCustomersFix.Systems
         protected override void OnGameLoaded(Context serializationContext)
         {
             base.OnGameLoaded(serializationContext);
+            TourismOverhaulCompatibility.RefreshDiscovery();
             m_EmptyHotelSkipsRemaining = 0;
             m_HotelUpdateIndex = 0;
 #if NCF_PERF_TEST
@@ -170,7 +171,7 @@ namespace NoCustomersFix.Systems
         protected override void OnUpdate()
         {
 #if NCF_PERF_TEST
-            if (!Mod.BalancingEnabled)
+            if (!Mod.HotelBookingEnabled)
             {
                 return;
             }

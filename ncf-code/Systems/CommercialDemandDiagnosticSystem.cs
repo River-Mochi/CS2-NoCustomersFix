@@ -38,6 +38,23 @@ namespace NoCustomersFix.Systems
         private EntityQuery m_PropertyQuery;
         private int m_LastHour = -1;
 
+        private struct ActivitySnapshot
+        {
+            public int Companies;
+            public int PricedCompanies;
+            public double PriceMultiplier;
+            public int WarningPricedCompanies;
+            public double WarningPriceMultiplier;
+            public int StatisticsCompanies;
+            public int WarningStatisticsCompanies;
+            public long CurrentCustomers;
+            public long WarningCurrentCustomers;
+            public long MonthlyCustomers;
+            public long Income;
+            public long Profit;
+            public long Tax;
+        }
+
         public override int GetUpdateInterval(SystemUpdatePhase phase)
         {
             return 256;
@@ -96,6 +113,8 @@ namespace NoCustomersFix.Systems
             // without the readonly restriction on using declarations.
             int[] warnings = new int[EconomyUtils.ResourceCount];
             int[] vacant = new int[EconomyUtils.ResourceCount];
+            ActivitySnapshot[] activity = new ActivitySnapshot[EconomyUtils.ResourceCount];
+            EntityManager.CompleteDependencyBeforeRO<CompanyStatisticData>();
 
             ComponentLookup<IndustrialProcessData> processes =
                 SystemAPI.GetComponentLookup<IndustrialProcessData>(true);
@@ -107,17 +126,22 @@ namespace NoCustomersFix.Systems
                 SystemAPI.GetComponentLookup<PrefabRef>(true);
             BufferLookup<Renter> renters =
                 SystemAPI.GetBufferLookup<Renter>(true);
+            ComponentLookup<ServiceCompanyData> serviceData =
+                SystemAPI.GetComponentLookup<ServiceCompanyData>(true);
+            ComponentLookup<CompanyStatisticData> statistics =
+                SystemAPI.GetComponentLookup<CompanyStatisticData>(true);
 
             int warningCompanies = 0;
             foreach ((
                 RefRO<CompanyNotifications> notification,
-                RefRO<PrefabRef> prefab) in
-                SystemAPI.Query<RefRO<CompanyNotifications>, RefRO<PrefabRef>>()
-                    .WithAll<CommercialCompany, ServiceAvailable>()
-                    .WithNone<Deleted, Temp>())
+                RefRO<PrefabRef> prefab,
+                RefRO<ServiceAvailable> service,
+                Entity company) in
+                SystemAPI.Query<RefRO<CompanyNotifications>, RefRO<PrefabRef>, RefRO<ServiceAvailable>>()
+                    .WithAll<CommercialCompany>()
+                    .WithNone<Deleted, Temp>().WithEntityAccess())
             {
-                if (notification.ValueRO.m_NoCustomersEntity == Entity.Null ||
-                    !processes.HasComponent(prefab.ValueRO.m_Prefab))
+                if (!processes.HasComponent(prefab.ValueRO.m_Prefab))
                 {
                     continue;
                 }
@@ -129,8 +153,45 @@ namespace NoCustomersFix.Systems
                     continue;
                 }
 
-                warnings[EconomyUtils.GetResourceIndex(resource)]++;
-                warningCompanies++;
+                int index = EconomyUtils.GetResourceIndex(resource);
+                ref ActivitySnapshot snapshot = ref activity[index];
+                snapshot.Companies++;
+                bool hasWarning = notification.ValueRO.m_NoCustomersEntity != Entity.Null;
+                if (serviceData.HasComponent(prefab.ValueRO.m_Prefab))
+                {
+                    int maxService = serviceData[prefab.ValueRO.m_Prefab].m_MaxService;
+                    if (maxService > 0)
+                    {
+                        snapshot.PricedCompanies++;
+                        float price = EconomyUtils.GetServicePriceMultiplier(service.ValueRO.m_ServiceAvailable, maxService);
+                        snapshot.PriceMultiplier += price;
+                        if (hasWarning)
+                        {
+                            snapshot.WarningPricedCompanies++;
+                            snapshot.WarningPriceMultiplier += price;
+                        }
+                    }
+                }
+                if (statistics.HasComponent(company))
+                {
+                    CompanyStatisticData stats = statistics[company];
+                    snapshot.StatisticsCompanies++;
+                    snapshot.CurrentCustomers += stats.m_CurrentNumberOfCustomers;
+                    snapshot.MonthlyCustomers += stats.m_MonthlyCustomerCount;
+                    snapshot.Income += stats.m_Income;
+                    snapshot.Profit += stats.m_Profit;
+                    snapshot.Tax += stats.m_TaxPaid;
+                    if (hasWarning)
+                    {
+                        snapshot.WarningStatisticsCompanies++;
+                        snapshot.WarningCurrentCustomers += stats.m_CurrentNumberOfCustomers;
+                    }
+                }
+                if (notification.ValueRO.m_NoCustomersEntity != Entity.Null)
+                {
+                    warnings[index]++;
+                    warningCompanies++;
+                }
             }
 
             int propertiesChecked = 0;
@@ -215,6 +276,21 @@ namespace NoCustomersFix.Systems
                     $"companyDemand={companyDemand[index]} " +
                     $"buildingDemand={buildingDemand[index]} " +
                     $"vacant={vacant[index]} unplaced={unplaced}");
+                ActivitySnapshot snapshot = activity[index];
+                double meanPrice = snapshot.PricedCompanies > 0
+                    ? snapshot.PriceMultiplier / snapshot.PricedCompanies : -1;
+                double warningPrice = snapshot.WarningPricedCompanies > 0
+                    ? snapshot.WarningPriceMultiplier / snapshot.WarningPricedCompanies : -1;
+                // Native counters have different reset schedules. These are
+                // snapshots, never sales per hour or literal visitor counts.
+                LogUtils.Info("[NCF-ACTIVITY] " + Mod.BenchmarkModeDescription +
+                    $" hour={hour:D2} resource={resource} sampleOnly=true companies={snapshot.Companies} " +
+                    $"pricedCompanies={snapshot.PricedCompanies} meanServicePriceMultiplier={meanPrice:F3} " +
+                    $"warningPricedCompanies={snapshot.WarningPricedCompanies} warningMeanServicePriceMultiplier={warningPrice:F3} " +
+                    $"statsCompanies={snapshot.StatisticsCompanies} currentCustomerCounter={snapshot.CurrentCustomers} " +
+                    $"warningStatsCompanies={snapshot.WarningStatisticsCompanies} warningCurrentCustomerCounter={snapshot.WarningCurrentCustomers} " +
+                    $"monthlyCustomerCounter={snapshot.MonthlyCustomers} incomeSnapshot={snapshot.Income} " +
+                    $"profitSnapshot={snapshot.Profit} taxPaidSnapshot={snapshot.Tax}");
                 loggedResources++;
             }
 

@@ -48,6 +48,21 @@ namespace NoCustomersFix.Localization
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableProductionRelief)),
                     "ON: normal NCF production relief.\n" +
                     "OFF: skip production relief (comparison test only). Reload the original save." },
+                { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableHouseholdCorrection)),
+                    "NCF household shopping correction enabled" },
+                { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableHouseholdCorrection)),
+                    "Adds capped needs only after vanilla leaves a household without goods or a shopping need. " +
+                    "OFF leaves all new household needs to the game. Existing requests are not erased. Reload the original save." },
+                { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableLeisureBoost)),
+                    "NCF leisure seeking boost enabled" },
+                { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableLeisureBoost)),
+                    "Adjusts the leisure seek roll under commercial pressure. OFF restores the factor NCF changed. " +
+                    "Vanilla still chooses destinations, including parks. Reload the original save." },
+                { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableHotelBooking)),
+                    "NCF hotel bookings enabled" },
+                { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableHotelBooking)),
+                    "Books existing tourist households into struggling hotels. OFF leaves new bookings to vanilla or tourism mods. " +
+                    "Existing reservations remain. Reload the original save." },
             };
         }
 

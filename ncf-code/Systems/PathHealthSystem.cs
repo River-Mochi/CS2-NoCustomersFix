@@ -6,270 +6,140 @@
 // This notice MUST be kept with copies or substantial portions of this code.
 // ================= </copyright> ======================
 
-// File: Systems/PathHealthSystem.cs
-// Purpose: Lightweight DEBUG-only path-health diagnostics.
-
-#if DEBUG
-
+// Sampled search and travel states, not event totals or success/failure rates.
+#if DEBUG || NCF_PERF_TEST
 using CS2Shared.RiverMochi;
-
 using Game;
+using Game.Citizens;
+using Game.Companies;
 using Game.Economy;
 using Game.Pathfind;
-
+using Game.Prefabs;
+using Game.Simulation;
 using Unity.Entities;
 
 namespace NoCustomersFix.Systems
 {
-    /// <summary>
-    /// Samples existing vanilla path state.
-    ///
-    /// This system never creates, retries, modifies, or removes a path.
-    /// It exists only to detect growing Failed/Stuck/Pending populations while
-    /// NCF is being validated.
-    /// </summary>
-    public partial class PathHealthSystem :
-        GameSystemBase
+    public partial class PathHealthSystem : GameSystemBase
     {
-        private const int kScanInterval = 1024;
-        private const int kLogEveryScans = 4;
+        private TimeSystem m_TimeSystem = null!;
+        private ResourceSystem m_ResourceSystem = null!;
 
-        private int m_ScanCount;
-
-        private int m_PeakPending;
-        private int m_PeakFailed;
-        private int m_PeakStuck;
-
-        private int m_PeakShoppingPending;
-        private int m_PeakShoppingFailed;
-
-        private int m_PeakLeisurePending;
-        private int m_PeakLeisureFailed;
-
-        private int m_LastFailed = -1;
-        private int m_LastStuck = -1;
-
-        public override int GetUpdateInterval(
-            SystemUpdatePhase phase)
+        private struct PathCounts
         {
-            return kScanInterval;
+            public int Total;
+            public int Pending;
+            public int Failed;
+            public int Stuck;
+            public int NegativeCost;
+
+            public void Add(PathInformation path)
+            {
+                Total++;
+                bool pending = (path.m_State & PathFlags.Pending) != 0;
+                if (pending) Pending++;
+                if ((path.m_State & PathFlags.Failed) != 0) Failed++;
+                if ((path.m_State & PathFlags.Stuck) != 0) Stuck++;
+                // An unfinished request does not yet have a result to diagnose.
+                if (!pending && path.m_TotalCost < 0f) NegativeCost++;
+            }
+
+            public string Describe(string name)
+            {
+                return $"{name}={Total} {name}Pending={Pending} " +
+                    $"{name}Failed={Failed} {name}Stuck={Stuck} " +
+                    $"{name}CompletedNegativeCost={NegativeCost}";
+            }
+        }
+
+        public override int GetUpdateInterval(SystemUpdatePhase phase) => 4096;
+
+        protected override void OnCreate()
+        {
+            base.OnCreate();
+            m_TimeSystem = World.GetOrCreateSystemManaged<TimeSystem>();
+            m_ResourceSystem = World.GetOrCreateSystemManaged<ResourceSystem>();
         }
 
         protected override void OnUpdate()
         {
-            ComponentLookup<
-                Game.Citizens.HouseholdMember>
-                householdMembers =
-                    SystemAPI.GetComponentLookup<
-                        Game.Citizens.HouseholdMember>(
-                            true);
+            // Main-thread lookup reads must wait for vanilla's writers.
+            EntityManager.CompleteDependencyBeforeRO<ResourceBuyer>();
+            EntityManager.CompleteDependencyBeforeRO<OnlineShopping>();
+            EntityManager.CompleteDependencyBeforeRO<TravelPurpose>();
+            EntityManager.CompleteDependencyBeforeRO<Leisure>();
+            EntityManager.CompleteDependencyBeforeRO<ResourceData>();
+            ComponentLookup<ResourceBuyer> buyers = SystemAPI.GetComponentLookup<ResourceBuyer>(true);
+            ComponentLookup<OnlineShopping> online = SystemAPI.GetComponentLookup<OnlineShopping>(true);
+            ComponentLookup<ResourceData> resourceData = SystemAPI.GetComponentLookup<ResourceData>(true);
+            ComponentLookup<TravelPurpose> purposes = SystemAPI.GetComponentLookup<TravelPurpose>(true);
+            ComponentLookup<Leisure> leisure = SystemAPI.GetComponentLookup<Leisure>(true);
+            PathCounts inPersonSearch = default;
+            PathCounts onlineSearch = default;
+            PathCounts virtualSearch = default;
+            PathCounts unknownSearch = default;
+            PathCounts shoppingTravel = default;
+            PathCounts leisurePath = default;
 
-            ComponentLookup<
-                Game.Citizens.HouseholdNeed>
-                householdNeeds =
-                    SystemAPI.GetComponentLookup<
-                        Game.Citizens.HouseholdNeed>(
-                            true);
-
-            ComponentLookup<
-                Game.Citizens.Leisure>
-                leisure =
-                    SystemAPI.GetComponentLookup<
-                        Game.Citizens.Leisure>(
-                            true);
-
-            int pending = 0;
-            int failed = 0;
-            int stuck = 0;
-
-            int shoppingPending = 0;
-            int shoppingFailed = 0;
-            int shoppingStuck = 0;
-            int shoppingNegativeCost = 0;
-
-            int leisurePending = 0;
-            int leisureFailed = 0;
-            int leisureStuck = 0;
-
-            foreach ((
-                RefRO<PathInformation> pathRef,
-                Entity entity) in
-                SystemAPI
-                    .Query<RefRO<PathInformation>>()
-                    .WithNone<
-                        Game.Common.Deleted,
-                        Game.Tools.Temp>()
-                    .WithEntityAccess())
+            // ResourceBuyer owns the request after HouseholdNeed has been cleared.
+            // Restrict this scan to citizens, rather than all city paths.
+            foreach ((RefRO<PathInformation> pathRef, Entity entity) in
+                SystemAPI.Query<RefRO<PathInformation>>().WithAll<Citizen>()
+                    .WithNone<Game.Common.Deleted, Game.Tools.Temp>().WithEntityAccess())
             {
-                PathInformation path =
-                    pathRef.ValueRO;
-
-                bool isPending =
-                    (path.m_State &
-                        PathFlags.Pending) != 0;
-
-                bool isFailed =
-                    (path.m_State &
-                        PathFlags.Failed) != 0;
-
-                bool isStuck =
-                    (path.m_State &
-                        PathFlags.Stuck) != 0;
-
-                if (isPending)
+                PathInformation path = pathRef.ValueRO;
+                if (buyers.HasComponent(entity))
                 {
-                    pending++;
-                }
-
-                if (isFailed)
-                {
-                    failed++;
-                }
-
-                if (isStuck)
-                {
-                    stuck++;
-                }
-
-                bool isShopping = false;
-
-                if (householdMembers.HasComponent(
-                        entity))
-                {
-                    Entity household =
-                        householdMembers[
-                            entity].m_Household;
-
-                    if (household != Entity.Null &&
-                        householdNeeds.HasComponent(
-                            household) &&
-                        householdNeeds[
-                            household].m_Resource !=
-                            Resource.NoResource)
+                    Resource resource = buyers[entity].m_ResourceNeeded;
+                    Entity prefab = resource == Resource.NoResource
+                        ? Entity.Null : m_ResourceSystem.GetPrefab(resource);
+                    if (prefab == Entity.Null || !resourceData.HasComponent(prefab))
                     {
-                        isShopping = true;
+                        unknownSearch.Add(path);
+                    }
+                    else if (resourceData[prefab].m_Weight == 0f)
+                    {
+                        virtualSearch.Add(path);
+                    }
+                    else if (online.HasComponent(entity))
+                    {
+                        onlineSearch.Add(path);
+                    }
+                    else
+                    {
+                        inPersonSearch.Add(path);
                     }
                 }
-
-                if (isShopping)
+                else if (purposes.HasComponent(entity) &&
+                    purposes[entity].m_Purpose == Game.Citizens.Purpose.Shopping)
                 {
-                    if (isPending)
-                    {
-                        shoppingPending++;
-                    }
-
-                    if (isFailed)
-                    {
-                        shoppingFailed++;
-                    }
-
-                    if (isStuck)
-                    {
-                        shoppingStuck++;
-                    }
-
-                    // ResourceBuyerSystem treats negative total cost as a
-                    // shopping-path failure signal.
-                    if (path.m_TotalCost < 0f)
-                    {
-                        shoppingNegativeCost++;
-                    }
+                    shoppingTravel.Add(path);
                 }
 
                 if (leisure.HasComponent(entity))
                 {
-                    if (isPending)
-                    {
-                        leisurePending++;
-                    }
-
-                    if (isFailed)
-                    {
-                        leisureFailed++;
-                    }
-
-                    if (isStuck)
-                    {
-                        leisureStuck++;
-                    }
+                    leisurePath.Add(path);
                 }
             }
 
-            m_PeakPending =
-                System.Math.Max(
-                    m_PeakPending,
-                    pending);
-
-            m_PeakFailed =
-                System.Math.Max(
-                    m_PeakFailed,
-                    failed);
-
-            m_PeakStuck =
-                System.Math.Max(
-                    m_PeakStuck,
-                    stuck);
-
-            m_PeakShoppingPending =
-                System.Math.Max(
-                    m_PeakShoppingPending,
-                    shoppingPending);
-
-            m_PeakShoppingFailed =
-                System.Math.Max(
-                    m_PeakShoppingFailed,
-                    shoppingFailed);
-
-            m_PeakLeisurePending =
-                System.Math.Max(
-                    m_PeakLeisurePending,
-                    leisurePending);
-
-            m_PeakLeisureFailed =
-                System.Math.Max(
-                    m_PeakLeisureFailed,
-                    leisureFailed);
-
-            m_ScanCount++;
-
-            bool failureStateChanged =
-                failed != m_LastFailed ||
-                stuck != m_LastStuck;
-
-            m_LastFailed =
-                failed;
-
-            m_LastStuck =
-                stuck;
-
-            if (!failureStateChanged &&
-                m_ScanCount %
-                    kLogEveryScans != 0)
-            {
-                return;
-            }
-
+            // Queued buyers have not yet chosen online versus in-person shopping.
+            int queuedBuyers = SystemAPI.QueryBuilder().WithAll<Citizen, ResourceBuyer>()
+                .WithNone<PathInformation, Game.Common.Deleted, Game.Tools.Temp>()
+                .Build().CalculateEntityCount();
+            int minute = (int)(m_TimeSystem.normalizedTime * 1440f);
             LogUtils.Info(
-                "[NCF-PATH] " +
-                $"pending={pending} " +
-                $"failed={failed} " +
-                $"stuck={stuck} " +
-                $"shoppingPending={shoppingPending} " +
-                $"shoppingFailed={shoppingFailed} " +
-                $"shoppingStuck={shoppingStuck} " +
-                $"shoppingNegCost={shoppingNegativeCost} " +
-                $"leisurePending={leisurePending} " +
-                $"leisureFailed={leisureFailed} " +
-                $"leisureStuck={leisureStuck} " +
-                $"peakPending={m_PeakPending} " +
-                $"peakFailed={m_PeakFailed} " +
-                $"peakStuck={m_PeakStuck} " +
-                $"peakShoppingPending={m_PeakShoppingPending} " +
-                $"peakShoppingFailed={m_PeakShoppingFailed} " +
-                $"peakLeisurePending={m_PeakLeisurePending} " +
-                $"peakLeisureFailed={m_PeakLeisureFailed}");
+                "[NCF-PATH] sampleOnly=true " +
+#if NCF_PERF_TEST
+                Mod.BenchmarkModeDescription + " " +
+#endif
+                $"cityTime={minute / 60:D2}:{minute % 60:D2} queuedBuyers={queuedBuyers} " +
+                inPersonSearch.Describe("inPersonSearch") + " " +
+                onlineSearch.Describe("onlineSearch") + " " +
+                virtualSearch.Describe("virtualSearch") + " " +
+                unknownSearch.Describe("unknownSearch") + " " +
+                shoppingTravel.Describe("shoppingTravel") + " " +
+                leisurePath.Describe("leisurePath"));
         }
     }
 }
-
 #endif
