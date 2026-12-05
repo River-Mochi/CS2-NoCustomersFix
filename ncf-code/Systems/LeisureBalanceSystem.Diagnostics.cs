@@ -36,6 +36,17 @@ namespace NoCustomersFix.Systems
         private LeisureServiceUseContext m_DiagnosticServiceUse;
         private LeisureConfigData m_DiagnosticLeisureConfig;
         private bool m_HasDiagnosticConfig;
+        private EntityQuery m_SeekingTouristQuery;
+
+        private void CreateTouristDiagnosticQuery()
+        {
+            m_SeekingTouristQuery = GetEntityQuery(
+                ComponentType.ReadOnly<TouristHousehold>(),
+                ComponentType.ReadOnly<LodgingSeeker>(),
+                ComponentType.Exclude<Game.Agents.MovingAway>(),
+                ComponentType.Exclude<Game.Common.Deleted>(),
+                ComponentType.Exclude<Game.Tools.Temp>());
+        }
 
         private bool IsTargetDiagnosticHourDue()
         {
@@ -76,12 +87,14 @@ namespace NoCustomersFix.Systems
 
         private void PrepareConsumptionDiagnostics()
         {
-            m_HasDiagnosticConfig = SystemAPI.TryGetSingleton<EconomyParameterData>(out var economy) &&
-                SystemAPI.TryGetSingleton<LeisureConfigData>(out m_DiagnosticLeisureConfig);
+            bool hasEconomy = SystemAPI.TryGetSingleton<EconomyParameterData>(out var economy);
+            bool hasLeisure = SystemAPI.TryGetSingleton<LeisureConfigData>(out var leisureConfig);
+            m_HasDiagnosticConfig = hasEconomy && hasLeisure;
             if (!m_HasDiagnosticConfig)
             {
                 return;
             }
+            m_DiagnosticLeisureConfig = leisureConfig;
 
             // Use vanilla's 1.7 helpers and the same read-only lookup contexts.
             EntityManager.CompleteDependencyBeforeRO<LocationVisitor>();
@@ -111,7 +124,7 @@ namespace NoCustomersFix.Systems
                 m_ProcessDatas = SystemAPI.GetComponentLookup<IndustrialProcessData>(true),
                 m_SpawnableBuildingDatas = SystemAPI.GetComponentLookup<SpawnableBuildingData>(true),
                 m_ResourceDatas = SystemAPI.GetComponentLookup<ResourceData>(true),
-                m_ResourcePrefabs = World.GetExistingSystemManaged<ResourceSystem>().GetPrefabs(),
+                m_ResourcePrefabs = World.GetOrCreateSystemManaged<ResourceSystem>().GetPrefabs(),
                 m_EconomyParameters = economy,
             };
         }
@@ -259,9 +272,7 @@ namespace NoCustomersFix.Systems
                 hotels++;
             }
 
-            int seekingHouseholds = SystemAPI.QueryBuilder().WithAll<TouristHousehold, LodgingSeeker>()
-                .WithNone<Game.Agents.MovingAway, Game.Common.Deleted, Game.Tools.Temp>()
-                .Build().CalculateEntityCount();
+            int seekingHouseholds = m_SeekingTouristQuery.CalculateEntityCount();
             string tourism = SystemAPI.TryGetSingleton<Game.City.Tourism>(out var cityTourism)
                 ? $" cachedTourists={cityTourism.m_CurrentTourists} attractiveness={cityTourism.m_Attractiveness}" +
                     $" vanillaTouristTarget={TourismSystem.GetTargetTourists(cityTourism.m_Attractiveness)}"

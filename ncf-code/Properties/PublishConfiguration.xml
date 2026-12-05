@@ -128,9 +128,9 @@ tags: notification icons, no customers, commercial demand
 <RequiredDLC Value="" />
 <!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
 <ChangeLog>
-- update version number and images due to PDX not displaying mod images.
-- Avoids hotel bookings if players have mods Custom Tourism or Tourist overhaul installed.
-- Improved performance: reduced commercial processing overhead.
+- Prepared compatibility with Cities: Skylines II 1.7 shopping and leisure changes.
+- Keeps vanilla shop pricing and destination choice; reduces repeated household scans that add no shopping needs.
+- Adds developer-only controls and diagnostics to compare shopping, leisure, production, hotels, and simulation speed.
 </ChangeLog>
 <!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->
 <!--Supported values Public, Private, Unlisted-->

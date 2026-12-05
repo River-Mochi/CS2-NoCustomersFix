@@ -24,6 +24,7 @@ namespace NoCustomersFix.Systems
     {
         private TimeSystem m_TimeSystem = null!;
         private ResourceSystem m_ResourceSystem = null!;
+        private EntityQuery m_QueuedBuyerQuery;
 
         private struct PathCounts
         {
@@ -59,6 +60,12 @@ namespace NoCustomersFix.Systems
             base.OnCreate();
             m_TimeSystem = World.GetOrCreateSystemManaged<TimeSystem>();
             m_ResourceSystem = World.GetOrCreateSystemManaged<ResourceSystem>();
+            m_QueuedBuyerQuery = GetEntityQuery(
+                ComponentType.ReadOnly<Citizen>(),
+                ComponentType.ReadOnly<ResourceBuyer>(),
+                ComponentType.Exclude<PathInformation>(),
+                ComponentType.Exclude<Game.Common.Deleted>(),
+                ComponentType.Exclude<Game.Tools.Temp>());
         }
 
         protected override void OnUpdate()
@@ -123,9 +130,7 @@ namespace NoCustomersFix.Systems
             }
 
             // Queued buyers have not yet chosen online versus in-person shopping.
-            int queuedBuyers = SystemAPI.QueryBuilder().WithAll<Citizen, ResourceBuyer>()
-                .WithNone<PathInformation, Game.Common.Deleted, Game.Tools.Temp>()
-                .Build().CalculateEntityCount();
+            int queuedBuyers = m_QueuedBuyerQuery.CalculateEntityCount();
             int minute = (int)(m_TimeSystem.normalizedTime * 1440f);
             LogUtils.Info(
                 "[NCF-PATH] sampleOnly=true " +

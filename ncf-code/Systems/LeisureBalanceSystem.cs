@@ -111,6 +111,7 @@ namespace NoCustomersFix.Systems
 #if NCF_PERF_TEST
             m_TargetTimeSystem =
                 World.GetOrCreateSystemManaged<Game.Simulation.TimeSystem>();
+            CreateTouristDiagnosticQuery();
 #endif
             RequireForUpdate(m_LeisureParametersQuery);
         }

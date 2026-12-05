@@ -16,18 +16,21 @@ Vanilla starts slowing production at 80% full Service, but shops can still reach
 - **Leisure:** Helps Meals, Entertainment, and Recreation.
 - **Hotels:** Best-effort balancing using existing tourists.
 - **Performance:** Burst-optimized processing and reduced scanning.
+- **1.7 compatibility:** Keeps vanilla price and destination selection in control. Shopping correction backs off after repeated scans with no added needs.
 - No Harmony patches or Options settings required.
 
 ## Test Results
 
-- **130k city:** 165 NEC → 4 after ~30 minutes.
-- **90k city (6:10 AM test save, already partly corrected):** ~50 NEC → 7 in the 0.6.4 test. An earlier save had ~335 NEC before NCF reduced them.
+- **130k city (earlier game version):** 165 NEC → 4 after ~30 minutes.
+- **90k city (earlier game version, 6:10 AM test save, already partly corrected):** ~50 NEC → 7 in the 0.6.4 test. An earlier save had ~335 NEC before NCF reduced them.
+
+The 1.7 update changed shopping and leisure substantially. The older results do not establish 1.7 effectiveness; controlled tests from the same save are in progress.
 
 Allow 15–30 minutes for heavily affected cities to rebalance.
 
 ## Compatibility
 
-- Cities: Skylines II 1.6.x
+- Cities: Skylines II 1.7.x source compatibility; in-game balancing still needs validation.
 - Safe to remove; vanilla balancing resumes.
 - Back up your saves when testing new mods.
 
