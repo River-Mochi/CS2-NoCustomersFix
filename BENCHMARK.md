@@ -8,6 +8,8 @@ dotnet build ncf-code/NoCustomersFix.csproj -c Release -p:NCFPerfTest=true -t:Re
 
 The PERF TEST DLL includes **Options > No Customers Fix (Perf Test) > Benchmark** controls for overall balancing and, independently, household correction, leisure seeking, production relief, and hotel bookings. All are ON by default. Overall OFF overrides the individual controls.
 
+The **Diagnostics** group shows the loaded mod name, full assembly version and short binary ID. **Open NCF log** opens the mod log, or the Logs folder if the log does not exist yet. **Write detailed NEC report** records a one-time snapshot after the next simulation update. It includes every warned Meals, Entertainment, Recreation and Lodging venue (up to 256 per resource), with the actual property entity ID for Scene Explorer, mixed-use residential capacity, service and stock, price multiplier, visitor occupancy and company counters. It also counts current leisure destination assignments by type, including parks; these are a snapshot, not trips per hour. Press it while the city is running, then search the log for `[NCF-REPORT-LEISURE]` and the matching `report=` number on `[NCF-NEC-TARGET]` lines. The button also refreshes the resource-level demand/activity snapshot.
+
 - **ON** (default): NCF balances Commercial, Leisure, Hotels and production, and logs simulation speed.
 - **OFF**: The balancing systems skip new corrections; read-only demand, activity, path, leisure, hotel, and speed diagnostics continue. A pending employee restoration from an ON-to-OFF switch is completed safely.
 
@@ -21,7 +23,7 @@ Log records:
 - `[NCF-SPEED]`: effective fix configuration, city time, selected and actual game speed, frame, NEC icon count, and real minutes since load every ~10 seconds
 - `[NCF-SPEED-HOUR]`: for each game hour and fixed requested speed, sample count, mean, median, min and max actual speed, plus the NEC icon count at the first and last samples. Pausing or changing a switch starts a new window.
 - `[NCF-DEMAND]` and `[NCF-ACTIVITY]`: hourly warning counts, unused Service, game demand, and sampled company price/customer/financial counters by resource; the counters are snapshots with different reset periods, not hourly sale totals.
-- `[NCF-LEISURE-STATE]`, `[NCF-NEC-TARGET]`, `[NCF-HOTEL-CAPACITY]`: hourly leisure warning categories, visitor capacity and calculated Service use for sampled warning venues, and hotel room/occupancy context. Occupied rooms are tourist households, not individual tourists.
+- `[NCF-LEISURE-STATE]`, `[NCF-NEC-TARGET]`, `[NCF-HOTEL-CAPACITY]`: hourly leisure warning categories, visitor capacity and calculated Service use for sampled warning venues, and hotel room/occupancy context. `property=` is the building entity; `notification=` is the NEC icon entity. Occupied rooms are tourist households, not individual tourists.
 - `[NCF-PATH]`: sampled queued buyer, online, in-person, virtual, shopping travel, and leisure path states. These are current states, not completed purchase or failure rates.
 - `[NCF-PERF-*]`: detailed workload timing when balancing is ON
 

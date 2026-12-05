@@ -12,12 +12,16 @@ using Colossal.IO.AssetDatabase;
 using CS2Shared.RiverMochi;
 using Game.Modding;
 using Game.Settings;
+using System;
+using System.Diagnostics;
+using System.IO;
+using Colossal.Logging;
 
 namespace NoCustomersFix.Settings
 {
     [FileLocation("ModsSettings/NoCustomersFix/Benchmark")]
     [SettingsUITabOrder("Benchmark")]
-    [SettingsUIGroupOrder("Mode")]
+    [SettingsUIGroupOrder("Mode", "Diagnostics")]
     public class BenchmarkSettings : ModSetting
     {
         public BenchmarkSettings(IMod mod)
@@ -44,6 +48,57 @@ namespace NoCustomersFix.Settings
 
         [SettingsUISection("Benchmark", "Mode")]
         public bool EnableHotelBooking { get; set; }
+
+        [SettingsUISection("Benchmark", "Diagnostics")]
+        public string LoadedBuild => Mod.ModName + " v" + Mod.PerfBuildIdentity + " (PERF)";
+
+        [SettingsUIButton]
+        [SettingsUISection("Benchmark", "Diagnostics")]
+        public bool WriteDetailedReport
+        {
+            set
+            {
+                if (value)
+                {
+                    Mod.RequestDiagnosticReport();
+                }
+            }
+        }
+
+        [SettingsUIButton]
+        [SettingsUISection("Benchmark", "Diagnostics")]
+        public bool OpenLog
+        {
+            set
+            {
+                if (!value)
+                {
+                    return;
+                }
+
+                try
+                {
+                    string folder = LogManager.kDefaultLogPath;
+                    string file = Path.Combine(folder, Mod.ModId + ".log");
+                    string path = File.Exists(file) ? file : folder;
+                    if (!File.Exists(path) && !Directory.Exists(path))
+                    {
+                        LogUtils.Warn("[NCF-REPORT] Log file and folder are unavailable.");
+                        return;
+                    }
+
+                    Process.Start(new ProcessStartInfo(path)
+                    {
+                        UseShellExecute = true,
+                        ErrorDialog = false,
+                    });
+                }
+                catch (Exception ex)
+                {
+                    LogUtils.Warn("[NCF-REPORT] Could not open log.", ex);
+                }
+            }
+        }
 
         private void OnBalancingChanged(bool enabled)
         {

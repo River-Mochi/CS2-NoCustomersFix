@@ -37,6 +37,7 @@ namespace NoCustomersFix.Systems
         private CommercialDemandSystem m_DemandSystem = null!;
         private EntityQuery m_PropertyQuery;
         private int m_LastHour = -1;
+        private int m_LastReportGeneration;
 
         private struct ActivitySnapshot
         {
@@ -84,17 +85,25 @@ namespace NoCustomersFix.Systems
         {
             base.OnGameLoaded(serializationContext);
             m_LastHour = -1;
+            m_LastReportGeneration = Mod.DiagnosticReportGeneration;
         }
 
         protected override void OnUpdate()
         {
             int hour = ((int)(m_TimeSystem.normalizedTime * 24f)) % 24;
-            if (hour == m_LastHour)
+            int reportGeneration = Mod.DiagnosticReportGeneration;
+            bool requested = reportGeneration != m_LastReportGeneration;
+            if (hour == m_LastHour && !requested)
             {
                 return;
             }
 
             m_LastHour = hour;
+            m_LastReportGeneration = reportGeneration;
+            if (requested)
+            {
+                LogUtils.Info($"[NCF-REPORT-DEMAND] requested={reportGeneration} hour={hour:D2} build={Mod.PerfBuildIdentity}");
+            }
             long started = Stopwatch.GetTimestamp();
 
             // Read the actual vanilla resource-demand and company totals.

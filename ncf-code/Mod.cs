@@ -14,6 +14,9 @@
  {
      using System;
      using System.Reflection;
+#if NCF_PERF_TEST
+     using System.Threading;
+#endif
      using Colossal.Logging;
      using CS2Shared.RiverMochi;
 
@@ -36,6 +39,22 @@
 
          public static readonly string ModVersion =
              Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.6.0";
+
+#if NCF_PERF_TEST
+         // The MVID identifies the loaded binary even when the version is unchanged.
+         public static readonly string PerfBuildIdentity =
+             (Assembly.GetExecutingAssembly().GetName().Version?.ToString(4) ?? "unknown") +
+             " / " + Assembly.GetExecutingAssembly().ManifestModule.ModuleVersionId.ToString("N").Substring(0, 8);
+
+         private static int s_DiagnosticReportGeneration;
+         internal static int DiagnosticReportGeneration => Volatile.Read(ref s_DiagnosticReportGeneration);
+
+         internal static void RequestDiagnosticReport()
+         {
+             int generation = Interlocked.Increment(ref s_DiagnosticReportGeneration);
+             LogUtils.Info($"[NCF-REPORT] requested={generation} build={PerfBuildIdentity} {BenchmarkModeDescription}");
+         }
+#endif
 
          internal static readonly ILog s_Log =
              LogManager.GetLogger(ModId).SetShowsErrorsInUI(
@@ -104,7 +123,7 @@
 #if DEBUG
             LogUtils.Info($"{ModName} v{ModVersion} DEBUG loaded");
 #elif NCF_PERF_TEST
-            LogUtils.Info($"{ModName} v{ModVersion} RELEASE PERF TEST loaded");
+            LogUtils.Info($"{ModName} v{ModVersion} RELEASE PERF TEST loaded build={PerfBuildIdentity}");
 #else
             LogUtils.Info($"{ModName} v{ModVersion} RELEASE loaded");
 #endif

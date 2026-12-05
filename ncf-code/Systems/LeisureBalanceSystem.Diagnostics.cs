@@ -10,8 +10,10 @@
 // Meals, and Lodging warning details, plus hourly hotel capacity. Read-only.
 #if NCF_PERF_TEST
 using CS2Shared.RiverMochi;
+using Game.Agents;
 using Game.Buildings;
 using Game.Citizens;
+using Game.Companies;
 using Game.Economy;
 using Game.Prefabs;
 using Game.Simulation;
@@ -23,11 +25,14 @@ namespace NoCustomersFix.Systems
     public partial class LeisureBalanceSystem
     {
         private const int kMaxTargetWarningsPerResource = 12;
+        private const int kMaxRequestedWarningsPerResource = 256;
 
         private TimeSystem m_TargetTimeSystem = null!;
         private int m_LastTargetDiagnosticHour = -1;
         private int m_TargetDiagnosticHour;
         private bool m_RecordTargetDiagnostics;
+        private bool m_RecordOnDemandReport;
+        private int m_LastReportGeneration;
         private int m_TargetEntertainmentLogged;
         private int m_TargetRecreationLogged;
         private int m_TargetMealsLogged;
@@ -36,6 +41,7 @@ namespace NoCustomersFix.Systems
         private LeisureServiceUseContext m_DiagnosticServiceUse;
         private LeisureConfigData m_DiagnosticLeisureConfig;
         private bool m_HasDiagnosticConfig;
+        private ComponentLookup<CompanyStatisticData> m_DiagnosticStatistics;
         private EntityQuery m_SeekingTouristQuery;
 
         private void CreateTouristDiagnosticQuery()
@@ -51,13 +57,16 @@ namespace NoCustomersFix.Systems
         private bool IsTargetDiagnosticHourDue()
         {
             return ((int)(m_TargetTimeSystem.normalizedTime * 24f)) % 24 !=
-                m_LastTargetDiagnosticHour;
+                m_LastTargetDiagnosticHour ||
+                Mod.DiagnosticReportGeneration != m_LastReportGeneration;
         }
 
         private void ResetTargetDiagnostics()
         {
             m_LastTargetDiagnosticHour = -1;
+            m_LastReportGeneration = Mod.DiagnosticReportGeneration;
             m_RecordTargetDiagnostics = false;
+            m_RecordOnDemandReport = false;
             m_TargetEntertainmentLogged = 0;
             m_TargetRecreationLogged = 0;
             m_TargetMealsLogged = 0;
@@ -69,8 +78,11 @@ namespace NoCustomersFix.Systems
         {
             m_TargetDiagnosticHour =
                 ((int)(m_TargetTimeSystem.normalizedTime * 24f)) % 24;
+            int reportGeneration = Mod.DiagnosticReportGeneration;
+            m_RecordOnDemandReport = reportGeneration != m_LastReportGeneration;
             m_RecordTargetDiagnostics =
-                m_TargetDiagnosticHour != m_LastTargetDiagnosticHour;
+                m_TargetDiagnosticHour != m_LastTargetDiagnosticHour ||
+                m_RecordOnDemandReport;
 
             if (!m_RecordTargetDiagnostics)
             {
@@ -78,6 +90,11 @@ namespace NoCustomersFix.Systems
             }
 
             m_LastTargetDiagnosticHour = m_TargetDiagnosticHour;
+            m_LastReportGeneration = reportGeneration;
+            if (m_RecordOnDemandReport)
+            {
+                LogUtils.Info($"[NCF-REPORT-LEISURE] requested={reportGeneration} hour={m_TargetDiagnosticHour:D2} build={Mod.PerfBuildIdentity}");
+            }
             m_TargetEntertainmentLogged = 0;
             m_TargetRecreationLogged = 0;
             m_TargetMealsLogged = 0;
@@ -103,6 +120,8 @@ namespace NoCustomersFix.Systems
             EntityManager.CompleteDependencyBeforeRO<PropertyRenter>();
             EntityManager.CompleteDependencyBeforeRO<PrefabRef>();
             EntityManager.CompleteDependencyBeforeRO<Game.Companies.WorkProvider>();
+            EntityManager.CompleteDependencyBeforeRO<CompanyStatisticData>();
+            m_DiagnosticStatistics = SystemAPI.GetComponentLookup<CompanyStatisticData>(true);
             m_DiagnosticLocations = new VisitLocationContext
             {
                 m_LocationVisitors = SystemAPI.GetBufferLookup<LocationVisitor>(true),
@@ -157,7 +176,7 @@ namespace NoCustomersFix.Systems
         private void LogTargetWarning(
             Resource resource,
             Entity company,
-            Entity building,
+            Entity notification,
             int serviceAvailable,
             int maxService,
             int stock,
@@ -169,30 +188,33 @@ namespace NoCustomersFix.Systems
                 return;
             }
 
+            int limit = m_RecordOnDemandReport
+                ? kMaxRequestedWarningsPerResource : kMaxTargetWarningsPerResource;
+
             if (resource == Resource.Entertainment)
             {
-                if (m_TargetEntertainmentLogged++ >= kMaxTargetWarningsPerResource)
+                if (m_TargetEntertainmentLogged++ >= limit)
                 {
                     return;
                 }
             }
             else if (resource == Resource.Recreation)
             {
-                if (m_TargetRecreationLogged++ >= kMaxTargetWarningsPerResource)
+                if (m_TargetRecreationLogged++ >= limit)
                 {
                     return;
                 }
             }
             else if (resource == Resource.Meals)
             {
-                if (m_TargetMealsLogged++ >= kMaxTargetWarningsPerResource)
+                if (m_TargetMealsLogged++ >= limit)
                 {
                     return;
                 }
             }
             else if (resource == Resource.Lodging)
             {
-                if (m_TargetLodgingLogged++ >= kMaxTargetWarningsPerResource)
+                if (m_TargetLodgingLogged++ >= limit)
                 {
                     return;
                 }
@@ -205,6 +227,28 @@ namespace NoCustomersFix.Systems
             float unused = maxService > 0
                 ? 100f * serviceAvailable / maxService
                 : 0f;
+            float price = maxService > 0
+                ? EconomyUtils.GetServicePriceMultiplier(serviceAvailable, maxService)
+                : -1f;
+            Entity property = Entity.Null;
+            int residentialProperties = -1;
+            if (m_HasDiagnosticConfig &&
+                m_DiagnosticLocations.m_PropertyRenters.TryGetComponent(company, out var renter))
+            {
+                property = renter.m_Property;
+                if (m_DiagnosticLocations.m_PrefabRefs.TryGetComponent(property, out var propertyPrefab) &&
+                    m_DiagnosticLocations.m_BuildingPropertyDatas.TryGetComponent(propertyPrefab.m_Prefab, out var propertyData))
+                {
+                    residentialProperties = propertyData.m_ResidentialProperties;
+                }
+            }
+
+            string customerDetails = m_HasDiagnosticConfig &&
+                m_DiagnosticStatistics.TryGetComponent(company, out var stats)
+                ? $" currentCustomerCounter={stats.m_CurrentNumberOfCustomers}" +
+                    $" monthlyCustomerCounter={stats.m_MonthlyCustomerCount}" +
+                    $" incomeSnapshot={stats.m_Income} profitSnapshot={stats.m_Profit}"
+                : " currentCustomerCounter=unavailable";
 
             string roomDetails = resource == Resource.Lodging
                 ? $" freeRooms={freeRooms} occupiedHouseholds={occupiedRooms} totalRooms={freeRooms + occupiedRooms}"
@@ -214,10 +258,13 @@ namespace NoCustomersFix.Systems
                 "[NCF-NEC-TARGET] " +
                 $"{Mod.BenchmarkModeDescription} " +
                 $"hour={m_TargetDiagnosticHour:D2} resource={resource} " +
-                $"building={building.Index}:{building.Version} " +
+                $"report={(m_RecordOnDemandReport ? m_LastReportGeneration : 0)} " +
+                $"property={property.Index}:{property.Version} " +
+                $"notification={notification.Index}:{notification.Version} " +
                 $"company={company.Index}:{company.Version} " +
-                $"unused={unused:F1}% stock={stock}" +
-                roomDetails);
+                $"residentialProperties={residentialProperties} mixedUse={(residentialProperties > 0)} " +
+                $"unused={unused:F1}% priceMultiplier={price:F3} stock={stock}" +
+                customerDetails + roomDetails);
         }
 
         private void EndTargetDiagnostics(
@@ -229,6 +276,9 @@ namespace NoCustomersFix.Systems
             {
                 return;
             }
+
+            int limit = m_RecordOnDemandReport
+                ? kMaxRequestedWarningsPerResource : kMaxTargetWarningsPerResource;
 
             LogUtils.Info(
                 "[NCF-LEISURE-STATE] " +
@@ -242,13 +292,66 @@ namespace NoCustomersFix.Systems
                 $"recWarnings={pressure.RecreationWarnings} " +
                 $"mealsWarnings={pressure.MealsWarnings} " +
                 $"lodgingWarnings={pressure.LodgingWarnings} " +
-                $"loggedEnt={System.Math.Min(m_TargetEntertainmentLogged, kMaxTargetWarningsPerResource)} " +
-                $"loggedRec={System.Math.Min(m_TargetRecreationLogged, kMaxTargetWarningsPerResource)} " +
-                $"loggedMeals={System.Math.Min(m_TargetMealsLogged, kMaxTargetWarningsPerResource)} " +
-                $"loggedLodging={System.Math.Min(m_TargetLodgingLogged, kMaxTargetWarningsPerResource)}");
+                $"report={(m_RecordOnDemandReport ? m_LastReportGeneration : 0)} " +
+                $"loggedEnt={System.Math.Min(m_TargetEntertainmentLogged, limit)} " +
+                $"loggedRec={System.Math.Min(m_TargetRecreationLogged, limit)} " +
+                $"loggedMeals={System.Math.Min(m_TargetMealsLogged, limit)} " +
+                $"loggedLodging={System.Math.Min(m_TargetLodgingLogged, limit)}");
 
             LogTourismSnapshot();
+            if (m_RecordOnDemandReport)
+            {
+                LogLeisureTargets();
+            }
             m_RecordTargetDiagnostics = false;
+            m_RecordOnDemandReport = false;
+        }
+
+        private void LogLeisureTargets()
+        {
+            // A current assignment snapshot, not a trip or visitor rate.
+            int[] targets = new int[(int)LeisureType.Count];
+            int seeking = 0;
+            int unresolved = 0;
+            int assigned = 0;
+            EntityManager.CompleteDependencyBeforeRO<PrefabRef>();
+            EntityManager.CompleteDependencyBeforeRO<LeisureProviderData>();
+            ComponentLookup<PrefabRef> prefabs = SystemAPI.GetComponentLookup<PrefabRef>(true);
+            ComponentLookup<LeisureProviderData> providers =
+                SystemAPI.GetComponentLookup<LeisureProviderData>(true);
+            foreach (RefRO<Leisure> leisure in
+                SystemAPI.Query<RefRO<Leisure>>()
+                    .WithAll<Citizen>()
+                    .WithNone<Game.Common.Deleted, Game.Tools.Temp>())
+            {
+                Entity target = leisure.ValueRO.m_TargetAgent;
+                if (target == Entity.Null)
+                {
+                    seeking++;
+                }
+                else if (prefabs.TryGetComponent(target, out var prefab) &&
+                    providers.TryGetComponent(prefab.m_Prefab, out var provider) &&
+                    (uint)provider.m_LeisureType < (uint)LeisureType.Count)
+                {
+                    targets[(int)provider.m_LeisureType]++;
+                    assigned++;
+                }
+                else
+                {
+                    unresolved++;
+                }
+            }
+
+            LogUtils.Info($"[NCF-REPORT-LEISURE-TARGETS] requested={m_LastReportGeneration} " +
+                $"seeking={seeking} assigned={assigned} unresolved={unresolved} sampleOnly=true");
+            for (int i = 0; i < targets.Length; i++)
+            {
+                if (targets[i] > 0)
+                {
+                    LogUtils.Info($"[NCF-REPORT-LEISURE-TYPE] requested={m_LastReportGeneration} " +
+                        $"type={(LeisureType)i} assigned={targets[i]}");
+                }
+            }
         }
 
         private void LogTourismSnapshot()
