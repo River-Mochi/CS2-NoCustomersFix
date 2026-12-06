@@ -176,7 +176,7 @@ namespace NoCustomersFix.Systems
         private void LogTargetWarning(
             Resource resource,
             Entity company,
-            Entity notification,
+            Entity iconTarget,
             int serviceAvailable,
             int maxService,
             int stock,
@@ -260,7 +260,7 @@ namespace NoCustomersFix.Systems
                 $"hour={m_TargetDiagnosticHour:D2} resource={resource} " +
                 $"report={(m_RecordOnDemandReport ? m_LastReportGeneration : 0)} " +
                 $"property={property.Index}:{property.Version} " +
-                $"notification={notification.Index}:{notification.Version} " +
+                $"iconTarget={iconTarget.Index}:{iconTarget.Version} " +
                 $"company={company.Index}:{company.Version} " +
                 $"residentialProperties={residentialProperties} mixedUse={(residentialProperties > 0)} " +
                 $"unused={unused:F1}% priceMultiplier={price:F3} stock={stock}" +
