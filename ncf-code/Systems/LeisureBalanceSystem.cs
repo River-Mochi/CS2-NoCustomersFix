@@ -107,6 +107,9 @@ namespace NoCustomersFix.Systems
             m_LeisureParametersQuery =
                 GetEntityQuery(
                     ComponentType.ReadWrite<LeisureParametersData>());
+            m_LeisurePathfindParametersQuery =
+                GetEntityQuery(
+                    ComponentType.ReadWrite<LeisurePathfindParametersData>());
 
 #if NCF_PERF_TEST
             m_TargetTimeSystem =
@@ -128,7 +131,9 @@ namespace NoCustomersFix.Systems
                 $"lastAppliedBeforeLoad={m_LastAppliedFactor}");
 #endif
             RestoreBaselineIfOwned();
+            RestoreDestinationBiasIfOwned();
             ResetState();
+            ResetDestinationBiasState();
 #if NCF_PERF_TEST
             ResetTargetDiagnostics();
             m_PerfLeisureScans = 0;
@@ -145,6 +150,7 @@ namespace NoCustomersFix.Systems
         protected override void OnDestroy()
         {
             RestoreBaselineIfOwned();
+            RestoreDestinationBiasIfOwned();
 
             base.OnDestroy();
         }
@@ -152,17 +158,25 @@ namespace NoCustomersFix.Systems
         protected override void OnUpdate()
         {
 #if NCF_PERF_TEST
+            if (!Mod.LeisureDestinationBiasEnabled)
+            {
+                RestoreDestinationBiasIfOwned();
+                ResetDestinationBiasState();
+            }
+
             if (!Mod.LeisureBoostEnabled)
             {
                 // Restore the vanilla factor when disabled in a loaded city.
                 RestoreBaselineIfOwned();
                 ResetState();
                 // Keep the hourly read-only comparison available in OFF mode.
-                if (!IsTargetDiagnosticHourDue())
+                if (!IsTargetDiagnosticHourDue() &&
+                    !Mod.LeisureDestinationBiasEnabled)
                 {
                     return;
                 }
             }
+
 #endif
             if (m_LeisureParametersQuery.CalculateEntityCount() != 1)
             {
@@ -192,6 +206,7 @@ namespace NoCustomersFix.Systems
             BeginTargetDiagnostics();
 #endif
             LeisurePressure pressure = ScanLeisurePressure();
+            ApplyDestinationBias(pressure);
 #if NCF_PERF_TEST
             RecordLeisureScan(System.Diagnostics.Stopwatch.GetTimestamp() - scanStart, pressure);
 #endif

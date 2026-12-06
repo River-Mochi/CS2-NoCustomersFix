@@ -47,6 +47,9 @@ namespace NoCustomersFix.Settings
         public bool EnableLeisureBoost { get; set; }
 
         [SettingsUISection("Benchmark", "Mode")]
+        public bool EnableLeisureDestinationBias { get; set; }
+
+        [SettingsUISection("Benchmark", "Mode")]
         public bool EnableHotelBooking { get; set; }
 
         [SettingsUISection("Benchmark", "Diagnostics")]
@@ -114,6 +117,7 @@ namespace NoCustomersFix.Settings
             EnableProductionRelief = true;
             EnableHouseholdCorrection = true;
             EnableLeisureBoost = true;
+            EnableLeisureDestinationBias = true;
             EnableHotelBooking = true;
         }
     }

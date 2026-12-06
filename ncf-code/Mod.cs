@@ -82,6 +82,9 @@
          internal static bool LeisureBoostEnabled =>
              BalancingEnabled && (s_BenchmarkSettings?.EnableLeisureBoost ?? true);
 
+         internal static bool LeisureDestinationBiasEnabled =>
+             BalancingEnabled && (s_BenchmarkSettings?.EnableLeisureDestinationBias ?? true);
+
          internal static bool HotelBookingEnabled =>
              BalancingEnabled && (s_BenchmarkSettings?.EnableHotelBooking ?? true);
 
@@ -89,11 +92,13 @@
          internal static int BenchmarkModeKey =>
              (BalancingEnabled ? 1 : 0) | (HouseholdCorrectionEnabled ? 2 : 0) |
              (LeisureBoostEnabled ? 4 : 0) | (ProductionReliefEnabled ? 8 : 0) |
-             (HotelBookingEnabled ? 16 : 0) | (DeferHotelBookingToTourismOverhaul ? 32 : 0);
+             (HotelBookingEnabled ? 16 : 0) | (DeferHotelBookingToTourismOverhaul ? 32 : 0) |
+             (LeisureDestinationBiasEnabled ? 64 : 0);
 
          internal static string BenchmarkModeDescription =>
              $"config={BenchmarkModeKey} householdCorrection={HouseholdCorrectionEnabled} " +
              $"leisureBoost={LeisureBoostEnabled} productionRelief={ProductionReliefEnabled} " +
+             $"leisureDestinationBias={LeisureDestinationBiasEnabled} " +
              $"hotelBooking={HotelBookingEnabled} deferTourism={DeferHotelBookingToTourismOverhaul}";
 
          internal static bool DeferHotelBookingToTourismOverhaul =>
@@ -113,6 +118,7 @@
          }
 #else
          internal static bool DeferHotelBookingToTourismOverhaul => true;
+         internal static bool LeisureDestinationBiasEnabled => true;
 #endif
 
          public void OnLoad(UpdateSystem updateSystem)

@@ -37,8 +37,9 @@ namespace NoCustomersFix.Localization
                     "Full assembly version and a short binary ID. The ID changes when the compiled DLL changes." },
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.WriteDetailedReport)), "Write detailed NEC report" },
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.WriteDetailedReport)),
-                    "Writes a one-time snapshot to NoCustomersFix.log on the next simulation update. " +
-                    "Includes warned leisure shops, their property IDs, mixed-use status, capacity, visitors, price and customer counters, plus current leisure targets by type." },
+                    "Writes a one-time snapshot to NoCustomersFix.log on the next scheduled simulation update. " +
+                    "Includes warned leisure shops, their property IDs, mixed-use status, capacity, visitors, price and customer counters. " +
+                    "Leisure targets and mixed-use totals are also logged automatically each game hour." },
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.OpenLog)), "Open NCF log" },
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.OpenLog)),
                     "Opens NoCustomersFix.log, or the Logs folder if the file is not available yet." },
@@ -69,6 +70,11 @@ namespace NoCustomersFix.Localization
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableLeisureBoost)),
                     "Adjusts the leisure seek roll under commercial pressure. OFF restores the factor NCF changed. " +
                     "Vanilla still chooses destinations, including parks. Reload the original save." },
+                { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableLeisureDestinationBias)),
+                    "NCF leisure destination bias enabled" },
+                { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableLeisureDestinationBias)),
+                    "Strengthens vanilla's preference for leisure venues with unused service when many shops are struggling. " +
+                    "OFF restores the pathfinding value NCF changed. Reload the original save for a fair comparison." },
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableHotelBooking)),
                     "NCF hotel bookings enabled" },
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableHotelBooking)),

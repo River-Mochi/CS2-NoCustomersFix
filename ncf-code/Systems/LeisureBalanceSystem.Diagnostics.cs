@@ -11,6 +11,7 @@
 #if NCF_PERF_TEST
 using CS2Shared.RiverMochi;
 using Game.Agents;
+using Game.Areas;
 using Game.Buildings;
 using Game.Citizens;
 using Game.Companies;
@@ -43,6 +44,21 @@ namespace NoCustomersFix.Systems
         private bool m_HasDiagnosticConfig;
         private ComponentLookup<CompanyStatisticData> m_DiagnosticStatistics;
         private EntityQuery m_SeekingTouristQuery;
+        private EntityQuery m_LeisureDistrictQuery;
+
+        private struct VenueMix
+        {
+            public int Shops;
+            public int Warnings;
+            public int CapacityKnown;
+            public int TotalCapacity;
+            public int VisitorCountKnown;
+            public int PresentVisitors;
+            public int WarningZeroVisitors;
+            public int PricedShops;
+            public double PriceMultiplierSum;
+            public double UnusedServiceSum;
+        }
 
         private void CreateTouristDiagnosticQuery()
         {
@@ -50,6 +66,10 @@ namespace NoCustomersFix.Systems
                 ComponentType.ReadOnly<TouristHousehold>(),
                 ComponentType.ReadOnly<LodgingSeeker>(),
                 ComponentType.Exclude<Game.Agents.MovingAway>(),
+                ComponentType.Exclude<Game.Common.Deleted>(),
+                ComponentType.Exclude<Game.Tools.Temp>());
+            m_LeisureDistrictQuery = GetEntityQuery(
+                ComponentType.ReadOnly<LeisureDistrict>(),
                 ComponentType.Exclude<Game.Common.Deleted>(),
                 ComponentType.Exclude<Game.Tools.Temp>());
         }
@@ -299,17 +319,16 @@ namespace NoCustomersFix.Systems
                 $"loggedLodging={System.Math.Min(m_TargetLodgingLogged, limit)}");
 
             LogTourismSnapshot();
-            if (m_RecordOnDemandReport)
-            {
-                LogLeisureTargets();
-            }
+            LogLeisureTargets();
+            LogVenueMix();
             m_RecordTargetDiagnostics = false;
             m_RecordOnDemandReport = false;
         }
 
         private void LogLeisureTargets()
         {
-            // A current assignment snapshot, not a trip or visitor rate.
+            // Hourly current assignments, not a trip or visitor rate.
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
             int[] targets = new int[(int)LeisureType.Count];
             int seeking = 0;
             int unresolved = 0;
@@ -342,14 +361,147 @@ namespace NoCustomersFix.Systems
                 }
             }
 
-            LogUtils.Info($"[NCF-REPORT-LEISURE-TARGETS] requested={m_LastReportGeneration} " +
-                $"seeking={seeking} assigned={assigned} unresolved={unresolved} sampleOnly=true");
+            int report = m_RecordOnDemandReport ? m_LastReportGeneration : 0;
+            int leisureDistricts = m_LeisureDistrictQuery.CalculateEntityCount();
+            double elapsedMs = (System.Diagnostics.Stopwatch.GetTimestamp() - started) *
+                1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            LogUtils.Info($"[NCF-LEISURE-TARGETS] hour={m_TargetDiagnosticHour:D2} report={report} " +
+                $"seeking={seeking} assigned={assigned} unresolved={unresolved} " +
+                $"leisureDistricts={leisureDistricts} sampleOnly=true " +
+                $"scanMs={elapsedMs:F2}");
             for (int i = 0; i < targets.Length; i++)
             {
                 if (targets[i] > 0)
                 {
-                    LogUtils.Info($"[NCF-REPORT-LEISURE-TYPE] requested={m_LastReportGeneration} " +
+                    LogUtils.Info($"[NCF-LEISURE-TYPE] hour={m_TargetDiagnosticHour:D2} report={report} " +
                         $"type={(LeisureType)i} assigned={targets[i]}");
+                }
+            }
+
+            if (m_HasDiagnosticConfig)
+            {
+                LogUtils.Info($"[NCF-LEISURE-CONFIG] hour={m_TargetDiagnosticHour:D2} report={report} " +
+                    $"districtChance={m_DiagnosticLeisureConfig.m_LeisureDistrictChance:F3} " +
+                    $"mealsWeight={m_DiagnosticLeisureConfig.GetDistrictLeisureTypeMultiplier(LeisureType.Meals):F3} " +
+                    $"entertainmentWeight={m_DiagnosticLeisureConfig.GetDistrictLeisureTypeMultiplier(LeisureType.Entertainment):F3} " +
+                    $"commercialWeight={m_DiagnosticLeisureConfig.GetDistrictLeisureTypeMultiplier(LeisureType.Commercial):F3} " +
+                    $"cityParkWeight={m_DiagnosticLeisureConfig.GetDistrictLeisureTypeMultiplier(LeisureType.CityPark):F3} " +
+                    $"cityPark2Weight={m_DiagnosticLeisureConfig.GetDistrictLeisureTypeMultiplier(LeisureType.CityPark2):F3} " +
+                    $"zooWeight={m_DiagnosticLeisureConfig.GetDistrictLeisureTypeMultiplier(LeisureType.Zoo):F3} " +
+                    $"natureWeight={m_DiagnosticLeisureConfig.GetDistrictLeisureTypeMultiplier(LeisureType.NatureReserve):F3} " +
+                    $"amusementWeight={m_DiagnosticLeisureConfig.GetDistrictLeisureTypeMultiplier(LeisureType.AmusementPark):F3}");
+            }
+        }
+
+        private void LogVenueMix()
+        {
+            if (!m_HasDiagnosticConfig)
+            {
+                return;
+            }
+
+            // Three resources x mixed, standalone, and unknown property type.
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
+            VenueMix[] mix = new VenueMix[9];
+            ComponentLookup<ServiceCompanyData> serviceData =
+                SystemAPI.GetComponentLookup<ServiceCompanyData>(true);
+            foreach ((
+                RefRO<ServiceAvailable> service,
+                RefRO<CompanyNotifications> notification,
+                RefRO<PrefabRef> prefab,
+                Entity company) in
+                SystemAPI.Query<RefRO<ServiceAvailable>, RefRO<CompanyNotifications>, RefRO<PrefabRef>>()
+                    .WithAll<CommercialCompany>()
+                    .WithNone<Game.Common.Deleted, Game.Tools.Temp>()
+                    .WithEntityAccess())
+            {
+                Entity companyPrefab = prefab.ValueRO.m_Prefab;
+                if (!m_DiagnosticServiceUse.m_ProcessDatas.TryGetComponent(companyPrefab, out var process))
+                {
+                    continue;
+                }
+
+                Resource resource = process.m_Output.m_Resource;
+                int resourceIndex = resource == Resource.Meals ? 0 :
+                    resource == Resource.Entertainment ? 1 :
+                    resource == Resource.Recreation ? 2 : -1;
+                if (resourceIndex < 0)
+                {
+                    continue;
+                }
+
+                Entity property = Entity.Null;
+                int propertyKind = 2;
+                if (m_DiagnosticLocations.m_PropertyRenters.TryGetComponent(company, out var renter))
+                {
+                    property = renter.m_Property;
+                    if (m_DiagnosticLocations.m_PrefabRefs.TryGetComponent(property, out var propertyPrefab) &&
+                        m_DiagnosticLocations.m_BuildingPropertyDatas.TryGetComponent(propertyPrefab.m_Prefab, out var propertyData))
+                    {
+                        propertyKind = propertyData.m_ResidentialProperties > 0 ? 0 : 1;
+                    }
+                }
+
+                ref VenueMix group = ref mix[resourceIndex * 3 + propertyKind];
+                group.Shops++;
+                bool warned = notification.ValueRO.m_NoCustomersEntity != Entity.Null;
+                if (warned)
+                {
+                    group.Warnings++;
+                }
+                if (serviceData.TryGetComponent(companyPrefab, out var servicePrefab) &&
+                    servicePrefab.m_MaxService > 0)
+                {
+                    group.PricedShops++;
+                    group.PriceMultiplierSum += EconomyUtils.GetServicePriceMultiplier(
+                        service.ValueRO.m_ServiceAvailable, servicePrefab.m_MaxService);
+                    group.UnusedServiceSum += 100.0 * service.ValueRO.m_ServiceAvailable /
+                        servicePrefab.m_MaxService;
+                }
+
+                Entity location = LeisureUtils.GetVisitLocation(company, ref m_DiagnosticLocations.m_PropertyRenters);
+                if (LeisureUtils.TryGetProviderCapacity(company, companyPrefab, location,
+                    ref m_DiagnosticLocations, out int capacity))
+                {
+                    group.CapacityKnown++;
+                    group.TotalCapacity += capacity;
+                }
+                if (m_DiagnosticLocations.m_LocationVisitors.TryGetBuffer(location, out var visitors))
+                {
+                    int present = LeisureUtils.CountPresent(location, visitors,
+                        ref m_DiagnosticLocations.m_RideVisitors);
+                    group.VisitorCountKnown++;
+                    group.PresentVisitors += present;
+                    if (warned && present == 0)
+                    {
+                        group.WarningZeroVisitors++;
+                    }
+                }
+            }
+
+            Resource[] resources = { Resource.Meals, Resource.Entertainment, Resource.Recreation };
+            string[] kinds = { "mixed", "standalone", "unknown" };
+            int report = m_RecordOnDemandReport ? m_LastReportGeneration : 0;
+            double elapsedMs = (System.Diagnostics.Stopwatch.GetTimestamp() - started) *
+                1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            for (int resourceIndex = 0; resourceIndex < resources.Length; resourceIndex++)
+            {
+                for (int kind = 0; kind < kinds.Length; kind++)
+                {
+                    VenueMix group = mix[resourceIndex * 3 + kind];
+                    if (group.Shops == 0)
+                    {
+                        continue;
+                    }
+                    LogUtils.Info($"[NCF-VENUE-MIX] hour={m_TargetDiagnosticHour:D2} report={report} " +
+                        $"resource={resources[resourceIndex]} kind={kinds[kind]} shops={group.Shops} " +
+                        $"warnings={group.Warnings} capacityKnown={group.CapacityKnown} " +
+                        $"totalCapacity={group.TotalCapacity} visitorCountKnown={group.VisitorCountKnown} " +
+                        $"presentVisitors={group.PresentVisitors} warningZeroVisitors={group.WarningZeroVisitors} " +
+                        $"pricedShops={group.PricedShops} " +
+                        $"meanPriceMultiplier={(group.PricedShops > 0 ? group.PriceMultiplierSum / group.PricedShops : -1):F3} " +
+                        $"meanUnusedServicePct={(group.PricedShops > 0 ? group.UnusedServiceSum / group.PricedShops : -1):F1} " +
+                        $"scanMs={elapsedMs:F2}");
                 }
             }
         }
