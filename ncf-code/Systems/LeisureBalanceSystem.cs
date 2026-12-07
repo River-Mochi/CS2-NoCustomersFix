@@ -110,6 +110,9 @@ namespace NoCustomersFix.Systems
             m_LeisurePathfindParametersQuery =
                 GetEntityQuery(
                     ComponentType.ReadWrite<LeisurePathfindParametersData>());
+            m_LeisureConfigQuery =
+                GetEntityQuery(
+                    ComponentType.ReadWrite<LeisureConfigData>());
 
 #if NCF_PERF_TEST
             m_TargetTimeSystem =
@@ -132,8 +135,10 @@ namespace NoCustomersFix.Systems
 #endif
             RestoreBaselineIfOwned();
             RestoreDestinationBiasIfOwned();
+            RestoreWellbeingThresholdIfOwned();
             ResetState();
             ResetDestinationBiasState();
+            ResetWellbeingThresholdState();
 #if NCF_PERF_TEST
             ResetTargetDiagnostics();
             m_PerfLeisureScans = 0;
@@ -151,6 +156,7 @@ namespace NoCustomersFix.Systems
         {
             RestoreBaselineIfOwned();
             RestoreDestinationBiasIfOwned();
+            RestoreWellbeingThresholdIfOwned();
 
             base.OnDestroy();
         }
@@ -168,7 +174,9 @@ namespace NoCustomersFix.Systems
             {
                 // Restore the vanilla factor when disabled in a loaded city.
                 RestoreBaselineIfOwned();
+                RestoreWellbeingThresholdIfOwned();
                 ResetState();
+                ResetWellbeingThresholdState();
                 // Keep the hourly read-only comparison available in OFF mode.
                 if (!IsTargetDiagnosticHourDue() &&
                     !Mod.LeisureDestinationBiasEnabled)
@@ -207,6 +215,7 @@ namespace NoCustomersFix.Systems
 #endif
             LeisurePressure pressure = ScanLeisurePressure();
             ApplyDestinationBias(pressure);
+            ApplyWellbeingThreshold(pressure);
 #if NCF_PERF_TEST
             RecordLeisureScan(System.Diagnostics.Stopwatch.GetTimestamp() - scanStart, pressure);
 #endif

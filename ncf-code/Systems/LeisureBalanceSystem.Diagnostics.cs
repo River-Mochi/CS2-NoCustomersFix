@@ -381,6 +381,8 @@ namespace NoCustomersFix.Systems
             if (m_HasDiagnosticConfig)
             {
                 LogUtils.Info($"[NCF-LEISURE-CONFIG] hour={m_TargetDiagnosticHour:D2} report={report} " +
+                    $"wellbeingThreshold={m_DiagnosticLeisureConfig.m_LeisureWellbeingThreshold} " +
+                    $"counterSeekThreshold={m_DiagnosticLeisureConfig.m_LeisureCounterSeekThreshold} " +
                     $"districtChance={m_DiagnosticLeisureConfig.m_LeisureDistrictChance:F3} " +
                     $"mealsWeight={m_DiagnosticLeisureConfig.GetDistrictLeisureTypeMultiplier(LeisureType.Meals):F3} " +
                     $"entertainmentWeight={m_DiagnosticLeisureConfig.GetDistrictLeisureTypeMultiplier(LeisureType.Entertainment):F3} " +

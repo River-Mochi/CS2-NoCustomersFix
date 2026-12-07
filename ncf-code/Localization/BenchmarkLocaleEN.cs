@@ -68,7 +68,8 @@ namespace NoCustomersFix.Localization
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableLeisureBoost)),
                     "NCF leisure seeking boost enabled" },
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableLeisureBoost)),
-                    "Adjusts the leisure seek roll under commercial pressure. OFF restores the factor NCF changed. " +
+                    "Adjusts the leisure seek roll and wellbeing threshold under commercial pressure. " +
+                    "OFF restores both values NCF changed. " +
                     "Vanilla still chooses destinations, including parks. Reload the original save." },
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableLeisureDestinationBias)),
                     "NCF leisure destination bias enabled" },
