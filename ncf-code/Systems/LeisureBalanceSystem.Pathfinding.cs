@@ -30,14 +30,28 @@ namespace NoCustomersFix.Systems
         private bool m_HasStoreFillBaseline;
         private bool m_StoreFillAppliedByUs;
         private int m_LastLoggedStoreFillMode = -1;
+        private int m_LastLoggedPathfindQueryCount = -1;
 
         private void ApplyDestinationBias(LeisurePressure pressure)
         {
-            if (!Mod.LeisureDestinationBiasEnabled ||
-                m_LeisurePathfindParametersQuery.CalculateEntityCount() != 1)
+            if (!Mod.LeisureDestinationBiasEnabled)
             {
                 return;
             }
+
+            int queryCount = m_LeisurePathfindParametersQuery.CalculateEntityCount();
+            if (queryCount != 1)
+            {
+                if (queryCount != m_LastLoggedPathfindQueryCount)
+                {
+                    LogUtils.Warn(
+                        "[NCF-LEISURE-DESTINATION] skipped: " +
+                        $"pathfindParameterEntities={queryCount} (expected 1)");
+                    m_LastLoggedPathfindQueryCount = queryCount;
+                }
+                return;
+            }
+            m_LastLoggedPathfindQueryCount = queryCount;
 
             Entity entity = m_LeisurePathfindParametersQuery.GetSingletonEntity();
             LeisurePathfindParametersData parameters =
@@ -45,9 +59,10 @@ namespace NoCustomersFix.Systems
             float2 current = parameters.m_StoreFillPenalty;
             RefreshStoreFillBaseline(entity, current);
 
-            // An unusual baseline may belong to another mod. Leave it alone.
-            if (m_BaselineStoreFillPenalty.x >= 0f ||
-                m_BaselineStoreFillPenalty.y <= 0f)
+            // The shipped prefab may override the C# defaults. A flat range
+            // has no preference to scale, so supply a bounded one only while
+            // pressure exists. Leave a reversed range to its owner.
+            if (m_BaselineStoreFillPenalty.x > m_BaselineStoreFillPenalty.y)
             {
                 return;
             }
@@ -56,7 +71,15 @@ namespace NoCustomersFix.Systems
                 pressure.StrongCount > 0 || pressure.MediumCount > 0 ? 1 : 0;
             float scale = mode == 2 ? kStrongStoreFillScale :
                 mode == 1 ? kMediumStoreFillScale : 1f;
-            float2 desired = m_BaselineStoreFillPenalty * scale;
+            float center = (m_BaselineStoreFillPenalty.x +
+                m_BaselineStoreFillPenalty.y) * 0.5f;
+            float baselineHalfRange = (m_BaselineStoreFillPenalty.y -
+                m_BaselineStoreFillPenalty.x) * 0.5f;
+            float halfRange = (baselineHalfRange > 0f
+                ? baselineHalfRange : 1000f) * scale;
+            float2 desired = mode == 0
+                ? m_BaselineStoreFillPenalty
+                : new float2(center - halfRange, center + halfRange);
 
             if (current.x != desired.x || current.y != desired.y)
             {
@@ -91,6 +114,10 @@ namespace NoCustomersFix.Systems
                 m_HasStoreFillBaseline = true;
                 m_StoreFillAppliedByUs = false;
                 m_LastLoggedStoreFillMode = -1;
+                LogUtils.Info(
+                    "[NCF-LEISURE-DESTINATION] baseline " +
+                    $"storeFill=({current.x:F1},{current.y:F1}) " +
+                    $"directionValid={current.x <= current.y}");
                 return;
             }
 
@@ -110,6 +137,10 @@ namespace NoCustomersFix.Systems
                 m_LastAppliedStoreFillPenalty = current;
                 m_StoreFillAppliedByUs = false;
                 m_LastLoggedStoreFillMode = -1;
+                LogUtils.Info(
+                    "[NCF-LEISURE-DESTINATION] external baseline " +
+                    $"storeFill=({current.x:F1},{current.y:F1}) " +
+                    $"directionValid={current.x <= current.y}");
             }
         }
 
@@ -151,6 +182,7 @@ namespace NoCustomersFix.Systems
             m_HasStoreFillBaseline = false;
             m_StoreFillAppliedByUs = false;
             m_LastLoggedStoreFillMode = -1;
+            m_LastLoggedPathfindQueryCount = -1;
         }
     }
 }
