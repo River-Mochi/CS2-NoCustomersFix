@@ -42,6 +42,7 @@ namespace NoCustomersFix.Systems
         private LeisureServiceUseContext m_DiagnosticServiceUse;
         private LeisureConfigData m_DiagnosticLeisureConfig;
         private bool m_HasDiagnosticConfig;
+        private float m_DiagnosticNoCustomersLimit = -1f;
         private ComponentLookup<CompanyStatisticData> m_DiagnosticStatistics;
         private EntityQuery m_SeekingTouristQuery;
         private EntityQuery m_LeisureDistrictQuery;
@@ -92,6 +93,7 @@ namespace NoCustomersFix.Systems
             m_TargetMealsLogged = 0;
             m_TargetLodgingLogged = 0;
             m_HasDiagnosticConfig = false;
+            ResetSeekDiagnostics();
         }
 
         private void BeginTargetDiagnostics()
@@ -132,6 +134,9 @@ namespace NoCustomersFix.Systems
                 return;
             }
             m_DiagnosticLeisureConfig = leisureConfig;
+            m_DiagnosticNoCustomersLimit =
+                SystemAPI.TryGetSingleton<CompanyNotificationParameterData>(out var notificationConfig)
+                    ? notificationConfig.m_NoCustomersServiceLimit : -1f;
 
             // Use vanilla's 1.7 helpers and the same read-only lookup contexts.
             EntityManager.CompleteDependencyBeforeRO<LocationVisitor>();
@@ -168,7 +173,7 @@ namespace NoCustomersFix.Systems
             };
         }
 
-        private string DescribeConsumption(Entity company, Resource resource)
+        private string DescribeConsumption(Entity company, Resource resource, int service, int maxService)
         {
             if (!m_HasDiagnosticConfig || !m_DiagnosticLocations.m_PrefabRefs.HasComponent(company))
             {
@@ -189,8 +194,14 @@ namespace NoCustomersFix.Systems
                     ref m_DiagnosticLocations, ref m_DiagnosticServiceUse, out usePerDay) &&
                 math.isfinite(usePerDay) && usePerDay > 0f;
             string status = !hasCapacity ? "missingCapacity" : !validUse ? "missingOrZeroServiceUse" : "ok";
+            // Optimistic clearance workload with NO new service production.
+            // Visitor-hours are summed across visitors, not wall-clock time.
+            double visitorHours = validUse && maxService > 0 && m_DiagnosticNoCustomersLimit >= 0f
+                ? 24.0 * math.max(0, service - (int)math.floor(maxService * m_DiagnosticNoCustomersLimit)) / usePerDay
+                : -1;
             return $" consumptionStatus={status} capacity={capacity} present={present} " +
-                $"serviceUsePerVisitorDay={usePerDay:F2} breakEvenOccupancy={m_DiagnosticLeisureConfig.m_BreakEvenOccupancy:F3}";
+                $"serviceUsePerVisitorDay={usePerDay:F2} breakEvenOccupancy={m_DiagnosticLeisureConfig.m_BreakEvenOccupancy:F3} " +
+                $"visitorHoursToClearNoProduction={visitorHours:F2}";
         }
 
         private void LogTargetWarning(
@@ -272,7 +283,7 @@ namespace NoCustomersFix.Systems
 
             string roomDetails = resource == Resource.Lodging
                 ? $" freeRooms={freeRooms} occupiedHouseholds={occupiedRooms} totalRooms={freeRooms + occupiedRooms}"
-                : DescribeConsumption(company, resource);
+                : DescribeConsumption(company, resource, serviceAvailable, maxService);
 
             LogUtils.Info(
                 "[NCF-NEC-TARGET] " +
@@ -283,7 +294,8 @@ namespace NoCustomersFix.Systems
                 $"iconTarget={iconTarget.Index}:{iconTarget.Version} " +
                 $"company={company.Index}:{company.Version} " +
                 $"residentialProperties={residentialProperties} mixedUse={(residentialProperties > 0)} " +
-                $"unused={unused:F1}% priceMultiplier={price:F3} stock={stock}" +
+                $"unused={unused:F1}% service={serviceAvailable} maxService={maxService} " +
+                $"necServiceLimit={m_DiagnosticNoCustomersLimit:F3} priceMultiplier={price:F3} stock={stock}" +
                 customerDetails + roomDetails);
         }
 
@@ -321,6 +333,7 @@ namespace NoCustomersFix.Systems
             LogTourismSnapshot();
             LogLeisureTargets();
             LogVenueMix();
+            LogSeekDiagnostics(desiredFactor);
             m_RecordTargetDiagnostics = false;
             m_RecordOnDemandReport = false;
         }
@@ -383,6 +396,9 @@ namespace NoCustomersFix.Systems
                 LogUtils.Info($"[NCF-LEISURE-CONFIG] hour={m_TargetDiagnosticHour:D2} report={report} " +
                     $"wellbeingThreshold={m_DiagnosticLeisureConfig.m_LeisureWellbeingThreshold} " +
                     $"counterSeekThreshold={m_DiagnosticLeisureConfig.m_LeisureCounterSeekThreshold} " +
+                    $"visitDuration={m_DiagnosticLeisureConfig.m_VisitDuration:F1} " +
+                    $"roundTripTolerance={m_DiagnosticLeisureConfig.m_RoundTripTimeTolerance:F3} " +
+                    $"breakEvenOccupancy={m_DiagnosticLeisureConfig.m_BreakEvenOccupancy:F3} " +
                     $"districtChance={m_DiagnosticLeisureConfig.m_LeisureDistrictChance:F3} " +
                     $"mealsWeight={m_DiagnosticLeisureConfig.GetDistrictLeisureTypeMultiplier(LeisureType.Meals):F3} " +
                     $"entertainmentWeight={m_DiagnosticLeisureConfig.GetDistrictLeisureTypeMultiplier(LeisureType.Entertainment):F3} " +

@@ -29,12 +29,13 @@ namespace NoCustomersFix.Systems
         private float2 m_LastAppliedStoreFillPenalty;
         private bool m_HasStoreFillBaseline;
         private bool m_StoreFillAppliedByUs;
+        private bool m_YieldStoreFillToExternal;
         private int m_LastLoggedStoreFillMode = -1;
         private int m_LastLoggedPathfindQueryCount = -1;
 
         private void ApplyDestinationBias(LeisurePressure pressure)
         {
-            if (!Mod.LeisureDestinationBiasEnabled)
+            if (!Mod.LeisureDestinationBiasEnabled || m_YieldStoreFillToExternal)
             {
                 return;
             }
@@ -62,7 +63,8 @@ namespace NoCustomersFix.Systems
             // The shipped prefab may override the C# defaults. A flat range
             // has no preference to scale, so supply a bounded one only while
             // pressure exists. Leave a reversed range to its owner.
-            if (m_BaselineStoreFillPenalty.x > m_BaselineStoreFillPenalty.y)
+            if (m_YieldStoreFillToExternal ||
+                m_BaselineStoreFillPenalty.x > m_BaselineStoreFillPenalty.y)
             {
                 return;
             }
@@ -113,6 +115,7 @@ namespace NoCustomersFix.Systems
                 m_LastAppliedStoreFillPenalty = current;
                 m_HasStoreFillBaseline = true;
                 m_StoreFillAppliedByUs = false;
+                m_YieldStoreFillToExternal = false;
                 m_LastLoggedStoreFillMode = -1;
                 LogUtils.Info(
                     "[NCF-LEISURE-DESTINATION] baseline " +
@@ -128,17 +131,18 @@ namespace NoCustomersFix.Systems
                 return;
             }
 
-            // When another mod changes the parameter, its value becomes the
-            // baseline; NCF will restore only its own subsequent write.
+            // Do not repeatedly scale another mod's writes. Let that writer
+            // own the value until NCF is explicitly reset or a city is loaded.
             if (current.x != m_BaselineStoreFillPenalty.x ||
                 current.y != m_BaselineStoreFillPenalty.y)
             {
                 m_BaselineStoreFillPenalty = current;
                 m_LastAppliedStoreFillPenalty = current;
                 m_StoreFillAppliedByUs = false;
+                m_YieldStoreFillToExternal = true;
                 m_LastLoggedStoreFillMode = -1;
                 LogUtils.Info(
-                    "[NCF-LEISURE-DESTINATION] external baseline " +
+                    "[NCF-LEISURE-DESTINATION] yielding to external value " +
                     $"storeFill=({current.x:F1},{current.y:F1}) " +
                     $"directionValid={current.x <= current.y}");
             }
@@ -183,6 +187,7 @@ namespace NoCustomersFix.Systems
             m_StoreFillAppliedByUs = false;
             m_LastLoggedStoreFillMode = -1;
             m_LastLoggedPathfindQueryCount = -1;
+            m_YieldStoreFillToExternal = false;
         }
     }
 }

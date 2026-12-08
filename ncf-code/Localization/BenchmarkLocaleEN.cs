@@ -39,7 +39,8 @@ namespace NoCustomersFix.Localization
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.WriteDetailedReport)),
                     "Writes a one-time snapshot to NoCustomersFix.log on the next scheduled simulation update. " +
                     "Includes warned leisure shops, their property IDs, mixed-use status, capacity, visitors, price and customer counters. " +
-                    "Leisure targets and mixed-use totals are also logged automatically each game hour." },
+                    "Also includes resident seeking gates and the game's leisure search outcomes. " +
+                    "These diagnostics and mixed-use totals are logged automatically each game hour." },
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.OpenLog)), "Open NCF log" },
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.OpenLog)),
                     "Opens NoCustomersFix.log, or the Logs folder if the file is not available yet." },

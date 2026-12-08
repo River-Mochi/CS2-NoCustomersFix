@@ -180,7 +180,6 @@ namespace NoCustomersFix.Systems
                     $"{m_BaselineWellbeingThreshold}");
             }
             m_WellbeingAppliedByUs = false;
-            m_YieldWellbeingToExternal = false;
         }
 
         private void ResetWellbeingThresholdState()
@@ -192,6 +191,7 @@ namespace NoCustomersFix.Systems
             m_LastLoggedLeisureConfigCount = -1;
             m_HasWellbeingBaseline = false;
             m_WellbeingAppliedByUs = false;
+            m_YieldWellbeingToExternal = false;
         }
     }
 }
