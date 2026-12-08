@@ -136,9 +136,11 @@ namespace NoCustomersFix.Systems
             RestoreBaselineIfOwned();
             RestoreDestinationBiasIfOwned();
             RestoreWellbeingThresholdIfOwned();
+            RestoreCounterThreshold();
             ResetState();
             ResetDestinationBiasState();
             ResetWellbeingThresholdState();
+            ResetCounterThreshold();
 #if NCF_PERF_TEST
             ResetTargetDiagnostics();
             m_PerfLeisureScans = 0;
@@ -157,6 +159,7 @@ namespace NoCustomersFix.Systems
             RestoreBaselineIfOwned();
             RestoreDestinationBiasIfOwned();
             RestoreWellbeingThresholdIfOwned();
+            RestoreCounterThreshold();
 
             base.OnDestroy();
         }
@@ -175,8 +178,10 @@ namespace NoCustomersFix.Systems
                 // Restore the vanilla factor when disabled in a loaded city.
                 RestoreBaselineIfOwned();
                 RestoreWellbeingThresholdIfOwned();
+                RestoreCounterThreshold();
                 ResetState();
                 ResetWellbeingThresholdState();
+                ResetCounterThreshold();
                 // Keep the hourly read-only comparison available in OFF mode.
                 if (!IsTargetDiagnosticHourDue() &&
                     !Mod.LeisureDestinationBiasEnabled)
@@ -216,6 +221,7 @@ namespace NoCustomersFix.Systems
             LeisurePressure pressure = ScanLeisurePressure();
             ApplyDestinationBias(pressure);
             ApplyWellbeingThreshold(pressure);
+            ApplyCounterThreshold(pressure);
 #if NCF_PERF_TEST
             RecordLeisureScan(System.Diagnostics.Stopwatch.GetTimestamp() - scanStart, pressure);
 #endif
@@ -328,7 +334,8 @@ namespace NoCustomersFix.Systems
         {
             // Strong (37.5% of baseline) only for widespread Leisure pressure.
             // With the 1.7 default of 128 this is 48. Only the seek roll is
-            // affected; wellbeing, cooldown, travel and destination rules remain.
+            // affected here; the paired gates are handled by the partials.
+            // Vanilla cooldowns and travel rules remain in effect.
             if (ShouldUseStrongMode(pressure))
             {
                 return math.max(1, (m_BaselineFactor * 3) / 8);

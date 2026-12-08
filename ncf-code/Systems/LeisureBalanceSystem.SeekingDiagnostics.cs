@@ -30,6 +30,7 @@ namespace NoCustomersFix.Systems
         private int m_LastSeekDiagnosticConfig;
         private int m_LastSeekDiagnosticThreshold;
         private int m_LastSeekDiagnosticFactor;
+        private int m_LastSeekDiagnosticCounter;
         private long m_LastSeekRollTotal;
         private bool m_HasSeekRollTotal;
         private bool m_VanillaCountersUnavailable;
@@ -58,7 +59,8 @@ namespace NoCustomersFix.Systems
             int config = Mod.BenchmarkModeKey;
             bool comparable = m_LastSeekDiagnosticFrame != 0 &&
                 frame >= m_LastSeekDiagnosticFrame && config == m_LastSeekDiagnosticConfig &&
-                threshold == m_LastSeekDiagnosticThreshold && desiredFactor == m_LastSeekDiagnosticFactor;
+                threshold == m_LastSeekDiagnosticThreshold && desiredFactor == m_LastSeekDiagnosticFactor &&
+                m_LastSeekDiagnosticCounter == m_DiagnosticLeisureConfig.m_LeisureCounterSeekThreshold;
             uint elapsedFrames = comparable ? frame - m_LastSeekDiagnosticFrame : 0;
             int report = m_RecordOnDemandReport ? m_LastReportGeneration : 0;
             string context = $"hour={m_TargetDiagnosticHour:D2} report={report} frame={frame} " +
@@ -94,6 +96,7 @@ namespace NoCustomersFix.Systems
             m_LastSeekDiagnosticConfig = config;
             m_LastSeekDiagnosticThreshold = threshold;
             m_LastSeekDiagnosticFactor = desiredFactor;
+            m_LastSeekDiagnosticCounter = m_DiagnosticLeisureConfig.m_LeisureCounterSeekThreshold;
         }
 
         private void LogResidentSeekGates(string context, uint frame, int threshold)
@@ -104,6 +107,8 @@ namespace NoCustomersFix.Systems
             ComponentLookup<LeisureSeekerCooldown> cooldowns =
                 SystemAPI.GetComponentLookup<LeisureSeekerCooldown>(true);
             int baseline = m_HasWellbeingBaseline ? m_BaselineWellbeingThreshold : threshold;
+            int counterLimit = m_DiagnosticLeisureConfig.m_LeisureCounterSeekThreshold;
+            int baselineCounter = m_HasCounterBaseline ? m_BaselineCounterThreshold : counterLimit;
             int residents = 0;
             int baselineEligible = 0;
             int currentEligible = 0;
@@ -130,20 +135,17 @@ namespace NoCustomersFix.Systems
                 int wellbeing = citizen.ValueRO.GetLeisureWellbeing();
                 counterSum += counter;
                 qualitySum += citizen.ValueRO.GetLeisureQuality();
-                if (counter > m_DiagnosticLeisureConfig.m_LeisureCounterSeekThreshold)
-                {
-                    continue;
-                }
-                if (wellbeing < baseline)
+                bool baselinePass = counter <= baselineCounter && wellbeing < baseline;
+                if (baselinePass)
                 {
                     baselineEligible++;
                 }
-                if (wellbeing >= threshold)
+                if (counter > counterLimit || wellbeing >= threshold)
                 {
                     continue;
                 }
                 currentEligible++;
-                if (wellbeing >= baseline)
+                if (!baselinePass)
                 {
                     newlyEligible++;
                 }
@@ -169,7 +171,7 @@ namespace NoCustomersFix.Systems
                 physicalChance = math.clamp(limit + 1, 0, 100);
             }
             LogUtils.Info($"[NCF-LEISURE-GATES] {context} residents={residents} " +
-                $"baselineThreshold={baseline} threshold={threshold} meterEligibleBaseline={baselineEligible} " +
+                $"baselineThreshold={baseline} threshold={threshold} baselineCounterLimit={baselineCounter} counterLimit={counterLimit} meterEligibleBaseline={baselineEligible} " +
                 $"meterEligibleCurrent={currentEligible} newlyMeterEligible={newlyEligible} " +
                 $"eligibleOnCooldown={cooldownBlocked} eligibleCooldownUnknown={cooldownUnknown} " +
                 $"meanCounter={(residents > 0 ? (double)counterSum / residents : -1):F2} " +

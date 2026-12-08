@@ -224,7 +224,7 @@ namespace NoCustomersFix.Systems
                     "[NCF-PRODUCTION] " +
                     $"updates=256 preventive={m_WindowPreventiveCompanies} " +
                     $"strong={m_WindowStrongCompanies} " +
-                    "curve=retail 80-84:~50%, hotel 80-84:~40%, >=84:0% workforce");
+                    "curve=mixed 65-84:commercial share, retail 80-84:~50%, hotel 80-84:~40%, >=84:0% production workforce; jobs unchanged");
 
                 m_WindowPreventiveCompanies = 0;
                 m_WindowStrongCompanies = 0;
@@ -269,6 +269,11 @@ namespace NoCustomersFix.Systems
 
                     m_ProcessDatas =
                         SystemAPI.GetComponentLookup<IndustrialProcessData>(true),
+                    m_PropertyRenters = SystemAPI.GetComponentLookup<Game.Buildings.PropertyRenter>(true),
+                    m_AllPrefabs = SystemAPI.GetComponentLookup<PrefabRef>(true),
+                    m_PropertyData = SystemAPI.GetComponentLookup<BuildingPropertyData>(true),
+                    m_MixedShare = SystemAPI.TryGetSingleton<EconomyParameterData>(out var economy)
+                        ? economy.m_MixedBuildingCompanyRentPercentage : 1f,
 
                     m_RestoreEntries = m_RestoreEntries,
 #if DEBUG || NCF_PERF_TEST
@@ -295,6 +300,7 @@ namespace NoCustomersFix.Systems
                     $"restoreWaitMs={(m_PerfProductionWaitTicks * ms):F1} " +
                     $"prepareScheduleMs={(m_PerfProductionPrepareTicks * ms):F1} " +
                     $"preventiveAt={kPreventiveRatio:F2} strongAt={kStrongRatio:F2} " +
+                    "mixedPreventiveAt=0.65 mixedProduction=commercialShare hiringTargetsChanged=false " +
                     $"preventiveCompanies={m_PerfPreventiveCompanies} " +
                     $"strongCompanies={m_PerfStrongCompanies} " +
                     $"maskedEmployees={m_PerfMaskedEmployees} " +
@@ -356,6 +362,10 @@ namespace NoCustomersFix.Systems
 
             [ReadOnly]
             public ComponentLookup<IndustrialProcessData> m_ProcessDatas;
+            [ReadOnly] public ComponentLookup<Game.Buildings.PropertyRenter> m_PropertyRenters;
+            [ReadOnly] public ComponentLookup<PrefabRef> m_AllPrefabs;
+            [ReadOnly] public ComponentLookup<BuildingPropertyData> m_PropertyData;
+            public float m_MixedShare;
 
             public NativeQueue<CommercialProductionEmployeeRestore> m_RestoreEntries;
 
@@ -433,7 +443,16 @@ namespace NoCustomersFix.Systems
                         (float)available /
                         serviceData.m_MaxService;
 
-                    if (unusedRatio < kPreventiveRatio)
+                    if (unusedRatio < 0.65f) continue;
+                    bool mixed = math.isfinite(m_MixedShare) && m_MixedShare > 0f && m_MixedShare < 1f &&
+                        resource != Resource.Lodging &&
+                        m_PropertyRenters.TryGetComponent(entities[i], out var renter) &&
+                        m_AllPrefabs.TryGetComponent(renter.m_Property, out var propertyPrefab) &&
+                        m_PropertyData.TryGetComponent(propertyPrefab.m_Prefab, out var property) &&
+                        Game.Buildings.PropertyUtils.IsMixedBuilding(property);
+                    // Mixed-use production relief begins earlier, but is still
+                    // conditional on excess service and stock. Keep real jobs.
+                    if (unusedRatio < (mixed ? 0.65f : kPreventiveRatio))
                     {
                         continue;
                     }
@@ -462,6 +481,8 @@ namespace NoCustomersFix.Systems
                     }
 
                     bool changed = false;
+                    int mixedWorkersToKeep = mixed
+                        ? math.max(1, (int)math.ceil(companyEmployees.Length * m_MixedShare)) : 0;
 
                     for (int j = 0; j < companyEmployees.Length; j++)
                     {
@@ -469,7 +490,7 @@ namespace NoCustomersFix.Systems
                         // Strong: temporarily stop all Service production.
                         if (!strong)
                         {
-                            bool keepWorker = isHotel
+                            bool keepWorker = mixed ? j < mixedWorkersToKeep : isHotel
                                 ? (j % 10) < 4
                                 : (j & 1) == 0;
 

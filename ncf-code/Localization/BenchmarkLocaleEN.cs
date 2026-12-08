@@ -59,9 +59,10 @@ namespace NoCustomersFix.Localization
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableProductionRelief)),
                     "NCF production relief enabled" },
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableProductionRelief)),
-                    "ON: NCF production relief plus staffing correction for struggling shops. " +
-                    "Mixed-use targets respect the commercial share; warned shops can downsize during daytime before service reaches 100%.\n" +
-                    "OFF stops new changes; workforce targets already changed remain in the city. Reload the original save for comparisons." },
+                    "ON: temporarily limits the workforce used to calculate production when shops have excess service and stock. " +
+                    "Mixed-use shops receive earlier relief based on their commercial share. " +
+                    "Employees are restored immediately; hiring targets are not changed.\n" +
+                    "OFF leaves production to vanilla. Reload the original save for comparisons." },
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableHouseholdCorrection)),
                     "NCF household shopping correction enabled" },
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableHouseholdCorrection)),
@@ -70,8 +71,8 @@ namespace NoCustomersFix.Localization
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableLeisureBoost)),
                     "NCF leisure seeking boost enabled" },
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableLeisureBoost)),
-                    "Adjusts the leisure seek roll and wellbeing threshold under commercial pressure. " +
-                    "OFF restores both values NCF changed. " +
+                    "Adjusts the leisure seek roll, wellbeing threshold, and leisure-counter threshold under commercial pressure. " +
+                    "OFF restores the values NCF changed. " +
                     "Vanilla still chooses destinations, including parks. Reload the original save." },
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableLeisureDestinationBias)),
                     "NCF leisure destination bias enabled" },
