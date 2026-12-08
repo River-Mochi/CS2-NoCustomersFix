@@ -59,8 +59,9 @@ namespace NoCustomersFix.Localization
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableProductionRelief)),
                     "NCF production relief enabled" },
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableProductionRelief)),
-                    "ON: normal NCF production relief.\n" +
-                    "OFF: skip production relief (comparison test only). Reload the original save." },
+                    "ON: NCF production relief plus staffing correction for struggling shops. " +
+                    "Mixed-use targets respect the commercial share; warned shops can downsize during daytime before service reaches 100%.\n" +
+                    "OFF stops new changes; workforce targets already changed remain in the city. Reload the original save for comparisons." },
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableHouseholdCorrection)),
                     "NCF household shopping correction enabled" },
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableHouseholdCorrection)),

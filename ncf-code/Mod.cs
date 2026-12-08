@@ -192,6 +192,7 @@
              // Temporarily reduce production workforce, then restore it.
              updateSystem.UpdateBefore<CommercialProductionReliefPrepareSystem,ServiceCompanySystem>(SystemUpdatePhase.GameSimulation);
              updateSystem.UpdateAfter<CommercialProductionReliefRestoreSystem,ServiceCompanySystem>(SystemUpdatePhase.GameSimulation);
+             updateSystem.UpdateAfter<CommercialStaffingSystem,CommercialAISystem>(SystemUpdatePhase.GameSimulation);
 
  #if DEBUG || NCF_PERF_TEST
              updateSystem.UpdateAfter<PathHealthSystem,CommercialBalanceSystem>(SystemUpdatePhase.GameSimulation);

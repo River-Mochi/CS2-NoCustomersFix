@@ -38,6 +38,7 @@ namespace NoCustomersFix.Systems
         private int m_TargetRecreationLogged;
         private int m_TargetMealsLogged;
         private int m_TargetLodgingLogged;
+        private int m_TargetOtherLogged;
         private VisitLocationContext m_DiagnosticLocations;
         private LeisureServiceUseContext m_DiagnosticServiceUse;
         private LeisureConfigData m_DiagnosticLeisureConfig;
@@ -59,6 +60,11 @@ namespace NoCustomersFix.Systems
             public int PricedShops;
             public double PriceMultiplierSum;
             public double UnusedServiceSum;
+            public int SignatureShops;
+            public int SignatureWarnings;
+            public int StaffingKnown;
+            public int WorkerTargets;
+            public int Employees;
         }
 
         private void CreateTouristDiagnosticQuery()
@@ -92,6 +98,7 @@ namespace NoCustomersFix.Systems
             m_TargetRecreationLogged = 0;
             m_TargetMealsLogged = 0;
             m_TargetLodgingLogged = 0;
+            m_TargetOtherLogged = 0;
             m_HasDiagnosticConfig = false;
             ResetSeekDiagnostics();
         }
@@ -121,6 +128,7 @@ namespace NoCustomersFix.Systems
             m_TargetRecreationLogged = 0;
             m_TargetMealsLogged = 0;
             m_TargetLodgingLogged = 0;
+            m_TargetOtherLogged = 0;
             PrepareConsumptionDiagnostics();
         }
 
@@ -252,7 +260,7 @@ namespace NoCustomersFix.Systems
             }
             else
             {
-                return;
+                if (m_TargetOtherLogged++ >= limit) return;
             }
 
             float unused = maxService > 0
@@ -280,6 +288,17 @@ namespace NoCustomersFix.Systems
                     $" monthlyCustomerCounter={stats.m_MonthlyCustomerCount}" +
                     $" incomeSnapshot={stats.m_Income} profitSnapshot={stats.m_Profit}"
                 : " currentCustomerCounter=unavailable";
+            int workerTarget = m_HasDiagnosticConfig &&
+                m_DiagnosticServiceUse.m_WorkProviders.TryGetComponent(company, out var workforce)
+                    ? workforce.m_MaxWorkers : -1;
+            EntityManager.CompleteDependencyBeforeRO<Employee>();
+            int employeeCount = EntityManager.HasBuffer<Employee>(company)
+                ? EntityManager.GetBuffer<Employee>(company, true).Length : -1;
+            bool signature = m_HasDiagnosticConfig && property != Entity.Null &&
+                m_DiagnosticLocations.m_PrefabRefs.TryGetComponent(property, out var buildingPrefab) &&
+                EntityManager.HasComponent<SignatureBuildingData>(buildingPrefab.m_Prefab);
+            bool construction = property != Entity.Null &&
+                EntityManager.HasComponent<Game.Objects.UnderConstruction>(property);
 
             string roomDetails = resource == Resource.Lodging
                 ? $" freeRooms={freeRooms} occupiedHouseholds={occupiedRooms} totalRooms={freeRooms + occupiedRooms}"
@@ -294,6 +313,7 @@ namespace NoCustomersFix.Systems
                 $"iconTarget={iconTarget.Index}:{iconTarget.Version} " +
                 $"company={company.Index}:{company.Version} " +
                 $"residentialProperties={residentialProperties} mixedUse={(residentialProperties > 0)} " +
+                $"signature={signature} underConstruction={construction} workerTarget={workerTarget} employees={employeeCount} " +
                 $"unused={unused:F1}% service={serviceAvailable} maxService={maxService} " +
                 $"necServiceLimit={m_DiagnosticNoCustomersLimit:F3} priceMultiplier={price:F3} stock={stock}" +
                 customerDetails + roomDetails);
@@ -418,9 +438,14 @@ namespace NoCustomersFix.Systems
                 return;
             }
 
-            // Three resources x mixed, standalone, and unknown property type.
+            // All commercial resources: mixed retail needs its own denominator.
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
-            VenueMix[] mix = new VenueMix[9];
+            VenueMix[] mix = new VenueMix[EconomyUtils.ResourceCount * 3];
+            Resource[] resources = new Resource[EconomyUtils.ResourceCount];
+            EntityManager.CompleteDependencyBeforeRO<Employee>();
+            EntityManager.CompleteDependencyBeforeRO<SignatureBuildingData>();
+            var employees = SystemAPI.GetBufferLookup<Employee>(true);
+            var signatures = SystemAPI.GetComponentLookup<SignatureBuildingData>(true);
             ComponentLookup<ServiceCompanyData> serviceData =
                 SystemAPI.GetComponentLookup<ServiceCompanyData>(true);
             foreach ((
@@ -440,23 +465,24 @@ namespace NoCustomersFix.Systems
                 }
 
                 Resource resource = process.m_Output.m_Resource;
-                int resourceIndex = resource == Resource.Meals ? 0 :
-                    resource == Resource.Entertainment ? 1 :
-                    resource == Resource.Recreation ? 2 : -1;
-                if (resourceIndex < 0)
+                int resourceIndex = EconomyUtils.GetResourceIndex(resource);
+                if (resource == Resource.NoResource || resourceIndex < 0 || resourceIndex >= resources.Length)
                 {
                     continue;
                 }
+                resources[resourceIndex] = resource;
 
                 Entity property = Entity.Null;
                 int propertyKind = 2;
+                bool signature = false;
                 if (m_DiagnosticLocations.m_PropertyRenters.TryGetComponent(company, out var renter))
                 {
                     property = renter.m_Property;
                     if (m_DiagnosticLocations.m_PrefabRefs.TryGetComponent(property, out var propertyPrefab) &&
                         m_DiagnosticLocations.m_BuildingPropertyDatas.TryGetComponent(propertyPrefab.m_Prefab, out var propertyData))
                     {
-                        propertyKind = propertyData.m_ResidentialProperties > 0 ? 0 : 1;
+                        propertyKind = PropertyUtils.IsMixedBuilding(propertyData) ? 0 : 1;
+                        signature = signatures.HasComponent(propertyPrefab.m_Prefab);
                     }
                 }
 
@@ -467,6 +493,18 @@ namespace NoCustomersFix.Systems
                 {
                     group.Warnings++;
                 }
+                if (signature)
+                {
+                    group.SignatureShops++;
+                    if (warned) group.SignatureWarnings++;
+                }
+                if (m_DiagnosticServiceUse.m_WorkProviders.TryGetComponent(company, out var workforce))
+                {
+                    group.StaffingKnown++;
+                    group.WorkerTargets += workforce.m_MaxWorkers;
+                }
+                if (employees.TryGetBuffer(company, out var employeeBuffer))
+                    group.Employees += employeeBuffer.Length;
                 if (serviceData.TryGetComponent(companyPrefab, out var servicePrefab) &&
                     servicePrefab.m_MaxService > 0)
                 {
@@ -497,7 +535,6 @@ namespace NoCustomersFix.Systems
                 }
             }
 
-            Resource[] resources = { Resource.Meals, Resource.Entertainment, Resource.Recreation };
             string[] kinds = { "mixed", "standalone", "unknown" };
             int report = m_RecordOnDemandReport ? m_LastReportGeneration : 0;
             double elapsedMs = (System.Diagnostics.Stopwatch.GetTimestamp() - started) *
@@ -514,6 +551,8 @@ namespace NoCustomersFix.Systems
                     LogUtils.Info($"[NCF-VENUE-MIX] hour={m_TargetDiagnosticHour:D2} report={report} " +
                         $"resource={resources[resourceIndex]} kind={kinds[kind]} shops={group.Shops} " +
                         $"warnings={group.Warnings} capacityKnown={group.CapacityKnown} " +
+                        $"signatureShops={group.SignatureShops} signatureWarnings={group.SignatureWarnings} " +
+                        $"staffingKnown={group.StaffingKnown} workerTargets={group.WorkerTargets} employees={group.Employees} " +
                         $"totalCapacity={group.TotalCapacity} visitorCountKnown={group.VisitorCountKnown} " +
                         $"presentVisitors={group.PresentVisitors} warningZeroVisitors={group.WarningZeroVisitors} " +
                         $"pricedShops={group.PricedShops} " +
