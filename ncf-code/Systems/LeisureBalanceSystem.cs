@@ -93,6 +93,12 @@ namespace NoCustomersFix.Systems
             public int OtherWarnings;
 
             public float MaxUnusedRatio;
+
+            // Citywide unused Service across the eligible Leisure companies.
+            // One number per scan shows whether the backlog is actually
+            // draining, which per-company snapshots alone cannot settle.
+            public long ServiceSum;
+            public long MaxServiceSum;
         }
 
         public override int GetUpdateInterval(SystemUpdatePhase phase)
@@ -107,9 +113,7 @@ namespace NoCustomersFix.Systems
             m_LeisureParametersQuery =
                 GetEntityQuery(
                     ComponentType.ReadWrite<LeisureParametersData>());
-            m_LeisurePathfindParametersQuery =
-                GetEntityQuery(
-                    ComponentType.ReadWrite<LeisurePathfindParametersData>());
+            CreateDestinationBiasQueries();
             m_LeisureConfigQuery =
                 GetEntityQuery(
                     ComponentType.ReadWrite<LeisureConfigData>());
@@ -573,6 +577,13 @@ namespace NoCustomersFix.Systems
                     math.max(
                         pressure.MaxUnusedRatio,
                         unusedRatio);
+
+                pressure.ServiceSum +=
+                    math.clamp(
+                        serviceRef.ValueRO.m_ServiceAvailable,
+                        0,
+                        serviceData.m_MaxService);
+                pressure.MaxServiceSum += serviceData.m_MaxService;
 
                 if (unusedRatio >= kStrongPressureRatio)
                 {

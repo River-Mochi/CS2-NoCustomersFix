@@ -6,12 +6,14 @@
 // This notice MUST be kept with copies or substantial portions of this code.
 // ================= </copyright> ======================
 
-// Vanilla 1.7 leisure selection uses store fill, rather than the service
-// price paid after arrival. Strengthen that existing destination preference
-// only while leisure shops have excess service.
+// File: Systems/LeisureBalanceSystem.Pathfinding.cs
+// Purpose: Move real leisure customers toward overstocked commercial venues.
 
 using CS2Shared.RiverMochi;
+
+using Game.Areas;
 using Game.Prefabs;
+
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -19,23 +21,180 @@ namespace NoCustomersFix.Systems
 {
     public partial class LeisureBalanceSystem
     {
-        // Keep travel, venue type, capacity, and district choice meaningful.
-        private const float kMediumStoreFillScale = 1.5f;
-        private const float kStrongStoreFillScale = 2.5f;
+        // CitizenPathfindSetup assembles a leisure candidate's cost as
+        // num2 + num * urgencyFactor, where num2 carries the store-fill,
+        // capacity and reserved terms and num carries the wrong-type, random
+        // and district terms. Only num is softened when a citizen is in a
+        // hurry, so the store-fill term below always lands at full weight.
+        //
+        // m_StoreFillPenalty is added only for providers that own
+        // ServiceAvailable and ServiceCompanyData, so it is the one leisure
+        // cost term that no park, beach or attraction carries. It is applied
+        // as lerp(y, x, serviceAvailable / maxService), so deepening x alone
+        // pulls hardest on the most overstocked shops and fades out on its own
+        // as their service drains. The hard occupancy cap and the
+        // reserved-overflow penalty are untouched and still bound how many
+        // citizens one venue can take, so the pull migrates to the next
+        // struggling venue instead of piling onto one.
+        private const float kMediumFullStoreBonus = 1500f;
+        private const float kStrongFullStoreBonus = 3500f;
+
+        // The empty-store end of the range is left at its baseline so a venue
+        // that has sold its service back down looks exactly as vanilla left it.
+        private const float kMaxFullStoreBonus = 4000f;
+
+        // m_WrongLeisureTypePenalty is what locks a citizen to the activity
+        // type they rolled. LeisureSystem.SelectLeisureType rolls
+        // m_LeisureDistrictChance first and unconditionally: that share of
+        // every citizen's leisure decision asks for CityPark2, Zoo,
+        // NatureReserve or AmusementPark whether or not the city has a single
+        // leisure district. With no district those seekers are wrong-type
+        // against every provider in the city, so the penalty is pure dead
+        // weight on them and on the cost budget their search is given.
+        // With a district in the city the penalty is doing real steering work,
+        // so it is only eased gently there.
+        private const float kMediumWrongTypeScale = 0.80f;
+        private const float kStrongWrongTypeScale = 0.55f;
+        private const float kMediumWrongTypeScaleNoDistricts = 0.35f;
+        private const float kStrongWrongTypeScaleNoDistricts = 0.12f;
+        private const float kMinWrongTypePenalty = 250f;
+
+        // m_BaseRandomMaxPenalty spreads candidates by +/- half its value,
+        // which is what keeps a city from sending everyone to one venue. At
+        // the shipped 3000 that spread is wider than the store-fill
+        // preference, so the preference is noise. Narrowing it while shops
+        // struggle lets store fill decide; it returns to baseline with
+        // everything else.
+        private const float kMediumRandomScale = 0.80f;
+        private const float kStrongRandomScale = 0.50f;
+        private const float kMinRandomPenalty = 500f;
+
+        // m_CapacityPenalty is a function of occupancy share, not of free
+        // slots. A company renting in a mixed-use building gets
+        // m_MixedBuildingCompanyRentPercentage of the visitor capacity it
+        // would have on its own (0.30 as shipped) while keeping full staff
+        // and full m_MaxService, so it breaks even only at
+        // m_BreakEvenOccupancy of a very small capacity. Two visitors in a
+        // three-slot mixed venue already carry most of the penalty, while the
+        // same two in a twenty-four-slot standalone venue carry none. Easing
+        // the occupied end of the range lifts that handicap where it bites and
+        // barely moves a large park, which sits near the empty end anyway.
+        // m_CapacityHardCapMultiplier is left alone, so no venue takes more
+        // visitors than vanilla allows.
+        private const float kMediumCapacityScale = 0.70f;
+        private const float kStrongCapacityScale = 0.40f;
+        private const float kMinCapacityPenalty = 150f;
 
         private EntityQuery m_LeisurePathfindParametersQuery;
+        private EntityQuery m_LeisureDistrictPresenceQuery;
         private Entity m_PathfindParametersEntity = Entity.Null;
-        private float2 m_BaselineStoreFillPenalty;
-        private float2 m_LastAppliedStoreFillPenalty;
-        private bool m_HasStoreFillBaseline;
-        private bool m_StoreFillAppliedByUs;
-        private bool m_YieldStoreFillToExternal;
+        private bool m_HasPathfindBaselines;
+        private BiasedValue m_StoreFillBias;
+        private BiasedValue m_WrongTypeBias;
+        private BiasedValue m_RandomBias;
+        private BiasedValue m_CapacityBias;
         private int m_LastLoggedStoreFillMode = -1;
         private int m_LastLoggedPathfindQueryCount = -1;
 
+        // One tracked pathfind value: the value NCF found, the value NCF last
+        // wrote, and whether another writer has taken it over. Every field
+        // below is a single float, including m_StoreFillPenalty, where only
+        // the full-store end ever moves.
+        private struct BiasedValue
+        {
+            public float Baseline;
+            public float LastApplied;
+            public bool AppliedByUs;
+            public bool YieldedToExternal;
+
+            public void Capture(float current)
+            {
+                Baseline = current;
+                LastApplied = current;
+                AppliedByUs = false;
+                YieldedToExternal = false;
+            }
+
+            // Do not repeatedly scale another mod's writes. Once a value NCF
+            // did not write appears, that writer owns it until NCF is reset or
+            // a city is loaded.
+            public bool Observe(float current)
+            {
+                if (YieldedToExternal ||
+                    (AppliedByUs && current == LastApplied) ||
+                    current == Baseline)
+                {
+                    return false;
+                }
+
+                Baseline = current;
+                LastApplied = current;
+                AppliedByUs = false;
+                YieldedToExternal = true;
+                return true;
+            }
+
+            public bool TryApply(float current, float desired, out float value)
+            {
+                value = current;
+                if (YieldedToExternal)
+                {
+                    return false;
+                }
+
+                LastApplied = desired;
+                AppliedByUs = desired != Baseline;
+                if (current == desired)
+                {
+                    return false;
+                }
+
+                value = desired;
+                return true;
+            }
+
+            public bool TryRestore(float current, out float value)
+            {
+                value = current;
+                bool owned = AppliedByUs && current == LastApplied;
+                AppliedByUs = false;
+                if (!owned)
+                {
+                    return false;
+                }
+
+                value = Baseline;
+                return true;
+            }
+        }
+
+        private void CreateDestinationBiasQueries()
+        {
+            m_LeisurePathfindParametersQuery =
+                GetEntityQuery(
+                    ComponentType.ReadWrite<LeisurePathfindParametersData>());
+
+            // Leisure districts are where m_WrongLeisureTypePenalty is doing
+            // real work. Without one, the district share of every leisure roll
+            // can never be satisfied.
+            m_LeisureDistrictPresenceQuery =
+                GetEntityQuery(
+                    ComponentType.ReadOnly<LeisureDistrict>(),
+                    ComponentType.Exclude<Game.Common.Deleted>(),
+                    ComponentType.Exclude<Game.Tools.Temp>());
+        }
+
         private void ApplyDestinationBias(LeisurePressure pressure)
         {
-            if (!Mod.LeisureDestinationBiasEnabled || m_YieldStoreFillToExternal)
+            if (!Mod.LeisureDestinationBiasEnabled)
+            {
+                return;
+            }
+
+            if (m_StoreFillBias.YieldedToExternal &&
+                m_WrongTypeBias.YieldedToExternal &&
+                m_RandomBias.YieldedToExternal &&
+                m_CapacityBias.YieldedToExternal)
             {
                 return;
             }
@@ -57,137 +216,231 @@ namespace NoCustomersFix.Systems
             Entity entity = m_LeisurePathfindParametersQuery.GetSingletonEntity();
             LeisurePathfindParametersData parameters =
                 EntityManager.GetComponentData<LeisurePathfindParametersData>(entity);
-            float2 current = parameters.m_StoreFillPenalty;
-            RefreshStoreFillBaseline(entity, current);
-
-            // The shipped prefab may override the C# defaults. A flat range
-            // has no preference to scale, so supply a bounded one only while
-            // pressure exists. Leave a reversed range to its owner.
-            if (m_YieldStoreFillToExternal ||
-                m_BaselineStoreFillPenalty.x > m_BaselineStoreFillPenalty.y)
-            {
-                return;
-            }
+            float2 storeFill = parameters.m_StoreFillPenalty;
+            float2 capacity = parameters.m_CapacityPenalty;
+            float wrongType = parameters.m_WrongLeisureTypePenalty;
+            float randomMax = parameters.m_BaseRandomMaxPenalty;
+            RefreshPathfindBaselines(entity, storeFill.x, wrongType, randomMax, capacity.y);
 
             int mode = ShouldUseStrongMode(pressure) ? 2 :
                 pressure.StrongCount > 0 || pressure.MediumCount > 0 ? 1 : 0;
-            float scale = mode == 2 ? kStrongStoreFillScale :
-                mode == 1 ? kMediumStoreFillScale : 1f;
-            float center = (m_BaselineStoreFillPenalty.x +
-                m_BaselineStoreFillPenalty.y) * 0.5f;
-            float baselineHalfRange = (m_BaselineStoreFillPenalty.y -
-                m_BaselineStoreFillPenalty.x) * 0.5f;
-            float halfRange = (baselineHalfRange > 0f
-                ? baselineHalfRange : 1000f) * scale;
-            float2 desired = mode == 0
-                ? m_BaselineStoreFillPenalty
-                : new float2(center - halfRange, center + halfRange);
+            bool hasLeisureDistrict =
+                m_LeisureDistrictPresenceQuery.CalculateEntityCount() > 0;
 
-            if (current.x != desired.x || current.y != desired.y)
+            bool changed = false;
+
+            // A reversed range has no preference to deepen. Leave it to its
+            // owner rather than guessing which end means a full store.
+            if (storeFill.x <= storeFill.y &&
+                math.isfinite(m_StoreFillBias.Baseline))
             {
-                parameters.m_StoreFillPenalty = desired;
-                EntityManager.SetComponentData(entity, parameters);
+                float bonus = math.min(
+                    mode == 2 ? kStrongFullStoreBonus :
+                    mode == 1 ? kMediumFullStoreBonus : 0f,
+                    kMaxFullStoreBonus);
+                float desired = mode == 0
+                    ? m_StoreFillBias.Baseline
+                    : m_StoreFillBias.Baseline - bonus;
+                if (m_StoreFillBias.TryApply(storeFill.x, desired, out float value))
+                {
+                    parameters.m_StoreFillPenalty = new float2(value, storeFill.y);
+                    changed = true;
+                }
             }
 
-            m_LastAppliedStoreFillPenalty = desired;
-            m_StoreFillAppliedByUs = mode != 0;
+            float wrongTypeScale = hasLeisureDistrict
+                ? (mode == 2 ? kStrongWrongTypeScale :
+                    mode == 1 ? kMediumWrongTypeScale : 1f)
+                : (mode == 2 ? kStrongWrongTypeScaleNoDistricts :
+                    mode == 1 ? kMediumWrongTypeScaleNoDistricts : 1f);
+            if (TryScaleDown(
+                    ref m_WrongTypeBias, wrongType, wrongTypeScale,
+                    kMinWrongTypePenalty, float.NegativeInfinity, out float newWrongType))
+            {
+                parameters.m_WrongLeisureTypePenalty = newWrongType;
+                changed = true;
+            }
+
+            float randomScale = mode == 2 ? kStrongRandomScale :
+                mode == 1 ? kMediumRandomScale : 1f;
+            if (TryScaleDown(
+                    ref m_RandomBias, randomMax, randomScale,
+                    kMinRandomPenalty, 0f, out float newRandom))
+            {
+                parameters.m_BaseRandomMaxPenalty = newRandom;
+                changed = true;
+            }
+
+            // The occupied end must stay at or above the empty end, or the
+            // range stops meaning "fuller costs more".
+            float capacityScale = mode == 2 ? kStrongCapacityScale :
+                mode == 1 ? kMediumCapacityScale : 1f;
+            if (capacity.x <= capacity.y &&
+                TryScaleDown(
+                    ref m_CapacityBias, capacity.y, capacityScale,
+                    kMinCapacityPenalty, capacity.x, out float newCapacity))
+            {
+                parameters.m_CapacityPenalty = new float2(capacity.x, newCapacity);
+                changed = true;
+            }
+
+            if (changed)
+            {
+                EntityManager.SetComponentData(entity, parameters);
+            }
 
             if (mode != m_LastLoggedStoreFillMode)
             {
                 m_LastLoggedStoreFillMode = mode;
                 LogUtils.Info(
                     "[NCF-LEISURE-DESTINATION] " +
-                    $"mode={mode} eligible={pressure.EligibleCount} " +
+                    $"mode={mode} leisureDistricts={(hasLeisureDistrict ? 1 : 0)} " +
+                    $"eligible={pressure.EligibleCount} " +
                     $"medium={pressure.MediumCount} strong={pressure.StrongCount} " +
-                    $"storeFill=({current.x:F0},{current.y:F0})->" +
-                    $"({desired.x:F0},{desired.y:F0}) " +
-                    $"baseline=({m_BaselineStoreFillPenalty.x:F0}," +
-                    $"{m_BaselineStoreFillPenalty.y:F0})");
+                    $"storeFillX={storeFill.x:F0}->{m_StoreFillBias.LastApplied:F0} " +
+                    $"(baseline={m_StoreFillBias.Baseline:F0}) " +
+                    $"wrongType={wrongType:F0}->{m_WrongTypeBias.LastApplied:F0} " +
+                    $"(baseline={m_WrongTypeBias.Baseline:F0}) " +
+                    $"randomMax={randomMax:F0}->{m_RandomBias.LastApplied:F0} " +
+                    $"(baseline={m_RandomBias.Baseline:F0}) " +
+                    $"capacityY={capacity.y:F0}->{m_CapacityBias.LastApplied:F0} " +
+                    $"(baseline={m_CapacityBias.Baseline:F0})");
             }
         }
 
-        private void RefreshStoreFillBaseline(Entity entity, float2 current)
+        // Scales a penalty down toward floor without ever raising it above the
+        // value NCF found, and never below lowerBound.
+        private static bool TryScaleDown(
+            ref BiasedValue bias,
+            float current,
+            float scale,
+            float floor,
+            float lowerBound,
+            out float value)
         {
-            if (!m_HasStoreFillBaseline || entity != m_PathfindParametersEntity)
+            value = current;
+            float low = math.max(floor, lowerBound);
+            if (!math.isfinite(bias.Baseline) || bias.Baseline <= low)
+            {
+                return false;
+            }
+
+            float desired = scale >= 1f
+                ? bias.Baseline
+                : math.clamp(bias.Baseline * scale, low, bias.Baseline);
+            return bias.TryApply(current, desired, out value);
+        }
+
+        private void RefreshPathfindBaselines(
+            Entity entity,
+            float storeFillX,
+            float wrongType,
+            float randomMax,
+            float capacityY)
+        {
+            if (!m_HasPathfindBaselines || entity != m_PathfindParametersEntity)
             {
                 m_PathfindParametersEntity = entity;
-                m_BaselineStoreFillPenalty = current;
-                m_LastAppliedStoreFillPenalty = current;
-                m_HasStoreFillBaseline = true;
-                m_StoreFillAppliedByUs = false;
-                m_YieldStoreFillToExternal = false;
+                m_StoreFillBias.Capture(storeFillX);
+                m_WrongTypeBias.Capture(wrongType);
+                m_RandomBias.Capture(randomMax);
+                m_CapacityBias.Capture(capacityY);
+                m_HasPathfindBaselines = true;
                 m_LastLoggedStoreFillMode = -1;
                 LogUtils.Info(
                     "[NCF-LEISURE-DESTINATION] baseline " +
-                    $"storeFill=({current.x:F1},{current.y:F1}) " +
-                    $"directionValid={current.x <= current.y}");
+                    $"storeFillX={storeFillX:F1} wrongType={wrongType:F1} " +
+                    $"randomMax={randomMax:F1} capacityY={capacityY:F1}");
                 return;
             }
 
-            if (m_StoreFillAppliedByUs &&
-                current.x == m_LastAppliedStoreFillPenalty.x &&
-                current.y == m_LastAppliedStoreFillPenalty.y)
+            bool yielded = m_StoreFillBias.Observe(storeFillX);
+            yielded |= m_WrongTypeBias.Observe(wrongType);
+            yielded |= m_RandomBias.Observe(randomMax);
+            yielded |= m_CapacityBias.Observe(capacityY);
+            if (yielded)
             {
-                return;
-            }
-
-            // Do not repeatedly scale another mod's writes. Let that writer
-            // own the value until NCF is explicitly reset or a city is loaded.
-            if (current.x != m_BaselineStoreFillPenalty.x ||
-                current.y != m_BaselineStoreFillPenalty.y)
-            {
-                m_BaselineStoreFillPenalty = current;
-                m_LastAppliedStoreFillPenalty = current;
-                m_StoreFillAppliedByUs = false;
-                m_YieldStoreFillToExternal = true;
                 m_LastLoggedStoreFillMode = -1;
                 LogUtils.Info(
-                    "[NCF-LEISURE-DESTINATION] yielding to external value " +
-                    $"storeFill=({current.x:F1},{current.y:F1}) " +
-                    $"directionValid={current.x <= current.y}");
+                    "[NCF-LEISURE-DESTINATION] yielding to external values " +
+                    $"storeFillX={storeFillX:F1}/{m_StoreFillBias.YieldedToExternal} " +
+                    $"wrongType={wrongType:F1}/{m_WrongTypeBias.YieldedToExternal} " +
+                    $"randomMax={randomMax:F1}/{m_RandomBias.YieldedToExternal} " +
+                    $"capacityY={capacityY:F1}/{m_CapacityBias.YieldedToExternal}");
             }
         }
 
         private void RestoreDestinationBiasIfOwned()
         {
-            if (!m_HasStoreFillBaseline || !m_StoreFillAppliedByUs ||
+            if (!m_HasPathfindBaselines ||
                 m_PathfindParametersEntity == Entity.Null ||
                 !EntityManager.Exists(m_PathfindParametersEntity) ||
                 !EntityManager.HasComponent<LeisurePathfindParametersData>(
                     m_PathfindParametersEntity))
             {
+                m_StoreFillBias.AppliedByUs = false;
+                m_WrongTypeBias.AppliedByUs = false;
+                m_RandomBias.AppliedByUs = false;
+                m_CapacityBias.AppliedByUs = false;
                 return;
             }
 
             LeisurePathfindParametersData parameters =
                 EntityManager.GetComponentData<LeisurePathfindParametersData>(
                     m_PathfindParametersEntity);
-            float2 current = parameters.m_StoreFillPenalty;
-            if (current.x == m_LastAppliedStoreFillPenalty.x &&
-                current.y == m_LastAppliedStoreFillPenalty.y)
+            float2 storeFill = parameters.m_StoreFillPenalty;
+            float2 capacity = parameters.m_CapacityPenalty;
+            bool restored = false;
+
+            if (m_StoreFillBias.TryRestore(storeFill.x, out float storeFillX))
             {
-                parameters.m_StoreFillPenalty = m_BaselineStoreFillPenalty;
-                EntityManager.SetComponentData(m_PathfindParametersEntity, parameters);
-                LogUtils.Info(
-                    "[NCF-LEISURE-DESTINATION] restored " +
-                    $"storeFill=({current.x:F0},{current.y:F0})->" +
-                    $"({m_BaselineStoreFillPenalty.x:F0}," +
-                    $"{m_BaselineStoreFillPenalty.y:F0})");
+                parameters.m_StoreFillPenalty = new float2(storeFillX, storeFill.y);
+                restored = true;
             }
 
-            m_StoreFillAppliedByUs = false;
+            if (m_WrongTypeBias.TryRestore(
+                    parameters.m_WrongLeisureTypePenalty, out float wrongType))
+            {
+                parameters.m_WrongLeisureTypePenalty = wrongType;
+                restored = true;
+            }
+
+            if (m_RandomBias.TryRestore(
+                    parameters.m_BaseRandomMaxPenalty, out float randomMax))
+            {
+                parameters.m_BaseRandomMaxPenalty = randomMax;
+                restored = true;
+            }
+
+            if (m_CapacityBias.TryRestore(capacity.y, out float capacityY))
+            {
+                parameters.m_CapacityPenalty = new float2(capacity.x, capacityY);
+                restored = true;
+            }
+
+            if (restored)
+            {
+                EntityManager.SetComponentData(
+                    m_PathfindParametersEntity, parameters);
+                LogUtils.Info(
+                    "[NCF-LEISURE-DESTINATION] restored " +
+                    $"storeFillX={m_StoreFillBias.Baseline:F0} " +
+                    $"wrongType={m_WrongTypeBias.Baseline:F0} " +
+                    $"randomMax={m_RandomBias.Baseline:F0} " +
+                    $"capacityY={m_CapacityBias.Baseline:F0}");
+            }
         }
 
         private void ResetDestinationBiasState()
         {
             m_PathfindParametersEntity = Entity.Null;
-            m_BaselineStoreFillPenalty = default;
-            m_LastAppliedStoreFillPenalty = default;
-            m_HasStoreFillBaseline = false;
-            m_StoreFillAppliedByUs = false;
+            m_StoreFillBias = default;
+            m_WrongTypeBias = default;
+            m_RandomBias = default;
+            m_CapacityBias = default;
+            m_HasPathfindBaselines = false;
             m_LastLoggedStoreFillMode = -1;
             m_LastLoggedPathfindQueryCount = -1;
-            m_YieldStoreFillToExternal = false;
         }
     }
 }

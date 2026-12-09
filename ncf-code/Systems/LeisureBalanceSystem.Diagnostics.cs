@@ -344,6 +344,9 @@ namespace NoCustomersFix.Systems
                 $"recWarnings={pressure.RecreationWarnings} " +
                 $"mealsWarnings={pressure.MealsWarnings} " +
                 $"lodgingWarnings={pressure.LodgingWarnings} " +
+                $"leisureServiceSum={pressure.ServiceSum} " +
+                $"leisureMaxServiceSum={pressure.MaxServiceSum} " +
+                $"meanUnused={(pressure.MaxServiceSum > 0 ? 100d * pressure.ServiceSum / pressure.MaxServiceSum : -1d):F1}% " +
                 $"report={(m_RecordOnDemandReport ? m_LastReportGeneration : 0)} " +
                 $"loggedEnt={System.Math.Min(m_TargetEntertainmentLogged, limit)} " +
                 $"loggedRec={System.Math.Min(m_TargetRecreationLogged, limit)} " +

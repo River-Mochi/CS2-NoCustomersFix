@@ -77,8 +77,13 @@ namespace NoCustomersFix.Localization
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableLeisureDestinationBias)),
                     "NCF leisure destination bias enabled" },
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableLeisureDestinationBias)),
-                    "Strengthens vanilla's preference for leisure venues with unused service when many shops are struggling. " +
-                    "OFF restores the pathfinding value NCF changed. Reload the original save for a fair comparison." },
+                    "While many shops are struggling, strengthens vanilla's preference for leisure venues with unused " +
+                    "service, narrows the random spread between candidates, and eases both the wrong-activity-type " +
+                    "penalty and the crowding penalty that holds back small venues in mixed-use buildings. " +
+                    "The wrong-activity-type penalty is eased far more in a city with no leisure district, where the " +
+                    "activity types a district provides cannot be satisfied at all. All of it fades back to vanilla as " +
+                    "service drains. Travel distance, visitor capacity and the full-venue cap still apply. " +
+                    "OFF restores the pathfinding values NCF changed. Reload the original save for a fair comparison." },
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableHotelBooking)),
                     "NCF hotel bookings enabled" },
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableHotelBooking)),
