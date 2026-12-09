@@ -50,6 +50,11 @@ namespace NoCustomersFix.Settings
         public bool EnableLeisureDestinationBias { get; set; }
 
         [SettingsUISection("Benchmark", "Mode")]
+        [SettingsUIDisableByCondition(
+            typeof(BenchmarkSettings), nameof(IsDestinationBiasOff))]
+        public bool EnableMixedUseCrowdingRelief { get; set; }
+
+        [SettingsUISection("Benchmark", "Mode")]
         public bool EnableHotelBooking { get; set; }
 
         [SettingsUISection("Benchmark", "Diagnostics")]
@@ -103,6 +108,13 @@ namespace NoCustomersFix.Settings
             }
         }
 
+        // The crowding relief rides on the destination bias, so it has
+        // nothing to act on while that is off.
+        public bool IsDestinationBiasOff()
+        {
+            return !EnableBalancing || !EnableLeisureDestinationBias;
+        }
+
         private void OnBalancingChanged(bool enabled)
         {
             LogUtils.Info(
@@ -118,6 +130,7 @@ namespace NoCustomersFix.Settings
             EnableHouseholdCorrection = true;
             EnableLeisureBoost = true;
             EnableLeisureDestinationBias = true;
+            EnableMixedUseCrowdingRelief = true;
             EnableHotelBooking = true;
         }
     }

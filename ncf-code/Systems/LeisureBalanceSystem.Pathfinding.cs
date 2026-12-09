@@ -272,8 +272,11 @@ namespace NoCustomersFix.Systems
             }
 
             // The occupied end must stay at or above the empty end, or the
-            // range stops meaning "fuller costs more".
-            float capacityScale = mode == 2 ? kStrongCapacityScale :
+            // range stops meaning "fuller costs more". A scale of 1 asks for
+            // the baseline, so switching the relief off mid-city puts the
+            // value back on the next scan.
+            float capacityScale = !Mod.MixedUseCrowdingReliefEnabled ? 1f :
+                mode == 2 ? kStrongCapacityScale :
                 mode == 1 ? kMediumCapacityScale : 1f;
             if (capacity.x <= capacity.y &&
                 TryScaleDown(
@@ -289,12 +292,17 @@ namespace NoCustomersFix.Systems
                 EntityManager.SetComponentData(entity, parameters);
             }
 
-            if (mode != m_LastLoggedStoreFillMode)
+            // Log again whenever anything that picks the values changes, not
+            // only the pressure mode.
+            int logKey = (mode * 4) + (hasLeisureDistrict ? 2 : 0) +
+                (Mod.MixedUseCrowdingReliefEnabled ? 1 : 0);
+            if (logKey != m_LastLoggedStoreFillMode)
             {
-                m_LastLoggedStoreFillMode = mode;
+                m_LastLoggedStoreFillMode = logKey;
                 LogUtils.Info(
                     "[NCF-LEISURE-DESTINATION] " +
                     $"mode={mode} leisureDistricts={(hasLeisureDistrict ? 1 : 0)} " +
+                    $"crowdingRelief={Mod.MixedUseCrowdingReliefEnabled} " +
                     $"eligible={pressure.EligibleCount} " +
                     $"medium={pressure.MediumCount} strong={pressure.StrongCount} " +
                     $"storeFillX={storeFill.x:F0}->{m_StoreFillBias.LastApplied:F0} " +

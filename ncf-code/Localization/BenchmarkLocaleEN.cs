@@ -78,12 +78,24 @@ namespace NoCustomersFix.Localization
                     "NCF leisure destination bias enabled" },
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableLeisureDestinationBias)),
                     "While many shops are struggling, strengthens vanilla's preference for leisure venues with unused " +
-                    "service, narrows the random spread between candidates, and eases both the wrong-activity-type " +
-                    "penalty and the crowding penalty that holds back small venues in mixed-use buildings. " +
+                    "service, narrows the random spread between candidates, and eases the wrong-activity-type " +
+                    "penalty. The crowding relief for mixed-use venues has its own option below. " +
                     "The wrong-activity-type penalty is eased far more in a city with no leisure district, where the " +
                     "activity types a district provides cannot be satisfied at all. All of it fades back to vanilla as " +
                     "service drains. Travel distance, visitor capacity and the full-venue cap still apply. " +
                     "OFF restores the pathfinding values NCF changed. Reload the original save for a fair comparison." },
+                { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableMixedUseCrowdingRelief)),
+                    "NCF mixed-use crowding relief enabled" },
+                { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableMixedUseCrowdingRelief)),
+                    "Part of the leisure destination bias, separated so it can be compared on its own. " +
+                    "A shop renting in a mixed-use building gets about a third of the visitor capacity it would " +
+                    "have standing alone, while the crowding penalty in leisure pathfinding counts how full a " +
+                    "venue is rather than how many places are left. A three-seat venue with two visitors therefore " +
+                    "looks crowded at the occupancy it needs to break even, while a large venue with the same two " +
+                    "visitors looks empty. This eases that penalty while many shops are struggling, which mostly " +
+                    "reaches small venues; a large park sits near the empty end either way. The full-venue cap is " +
+                    "not changed, so no venue takes more visitors than vanilla allows. " +
+                    "OFF leaves the crowding penalty exactly as vanilla set it." },
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableHotelBooking)),
                     "NCF hotel bookings enabled" },
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableHotelBooking)),
