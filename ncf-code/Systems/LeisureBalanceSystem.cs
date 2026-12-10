@@ -1,4 +1,4 @@
-// <copyright file="LeisureBalanceSystem.cs" company="River-Mochi">
+﻿// <copyright file="LeisureBalanceSystem.cs" company="River-Mochi">
 // Copyright (c) 2026 River-Mochi. All rights reserved.
 // Licensed under the GNU General Public License v3.0 or later,
 // with the Cities: Skylines II Linking Exception.
@@ -336,20 +336,32 @@ namespace NoCustomersFix.Systems
 
         private int CalculateDesiredFactor(LeisurePressure pressure)
         {
-            // Strong (37.5% of baseline) only for widespread Leisure pressure.
-            // With the 1.7 default of 128 this is 48. Only the seek roll is
-            // affected here; the paired gates are handled by the partials.
-            // Vanilla cooldowns and travel rules remain in effect.
+            // The seek roll is chance = leisureWellbeingDeficit / factor, so a
+            // smaller factor sends more of the citizens who already want
+            // leisure out of the door instead of onto a cooldown. It cannot
+            // invent demand: a citizen at or above the wellbeing threshold
+            // never seeks whatever this is set to.
+            //
+            // Strong (18.75% of baseline) only for widespread Leisure
+            // pressure. With the 1.7 default of 128 this is 24, so a citizen
+            // carrying a deficit of 10 rolls 41.7% against vanilla's 7.8%.
+            // Only the seek roll is affected here; the paired gates are
+            // handled by the partials. Vanilla cooldowns and travel rules
+            // remain in effect, and the separate physical-trip gate in
+            // CitizenBehaviorSystem still turns most seekers away, so this
+            // buys trips at well under the headline ratio.
             if (ShouldUseStrongMode(pressure))
             {
-                return math.max(1, (m_BaselineFactor * 3) / 8);
+                return math.max(1, (m_BaselineFactor * 3) / 16);
             }
 
             // Any struggling Leisure company still gets preventive help.
-            // Medium uses 75% of the baseline (96 with the 1.7 default of 128).
+            // Medium uses 62.5% of the baseline (80 with the 1.7 default of
+            // 128). The backlog tail is drained in this mode, so it carries
+            // more than a token easing, but it stays well above strong.
             if (pressure.StrongCount > 0 || pressure.MediumCount > 0)
             {
-                return math.max(1, (m_BaselineFactor * 3) / 4);
+                return math.max(1, (m_BaselineFactor * 5) / 8);
             }
 
             return m_BaselineFactor;
