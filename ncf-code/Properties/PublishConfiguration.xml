@@ -25,6 +25,17 @@ NCF mod helps struggling shops recover by balancing production and shopping. No 
 
 **Result: Too much Service, and shoppers keep visiting healthy shops instead of desperate shops with NEC icons!**
 
+### New in 1.7.0: leisure businesses 🎡
+
+Since 1.7.0 many players see NEC icons over restaurants, entertainment and recreation. Two things are working against those businesses.
+
+*   Citizens keep setting out for **park-district leisure** (city park, zoo, nature reserve, amusement park) **even when your city has no park district at all**. Those trips cannot succeed, so the leisure demand is thrown away instead of reaching your businesses. This happens whether or not you own the Park Adventures DLC, and owning it without drawing a district is the same as not owning it. It looks like a vanilla bug and it has been written up for the developers.
+*   **Mixed-use buildings** (shop downstairs, homes upstairs) are given a much smaller visitor capacity, so the game treats them as crowded long before they really are.
+
+NCF now steers those lost leisure seekers toward real venues that are sitting on unsold Service, and eases the crowding penalty holding mixed-use shops back.
+
+**Leisure takes longer to fix than retail.** A leisure venue's unused Service only falls when citizens actually walk in, so a backlog built up over your city's lifetime has to be used up rather than corrected. Expect steady improvement over an hour or more, not minutes.
+
 ### How this mod helps
 
 *   ✅ Shops slow production starting at 80% unsold Service, to prevent NEC icons caused at critical 90%. This is realistic as real life shops reduce workers or production during slower periods.
@@ -34,13 +45,30 @@ NCF mod helps struggling shops recover by balancing production and shopping. No 
 
 ### Real test results 🎉
 
+**1.7.0, shops and retail** (52,700 households, 239 icons at load)
+
+*   239 → **31** in 8 minutes
+*   239 → **8** in 15 minutes
+
+**1.7.0, leisure backlog** (19,400 households, 65 icons, all leisure)
+
+*   65 → **30** in 90 minutes
+*   65 → **4** in under 3 hours
+
+Both were cities built before 1.7.0 and carried over, with no park district.
+
+**Earlier game versions**
+
 *   **130k city:** 165 NEC → just **4** after ~30 minutes.
 *   **90k city:** 335 NEC → **30** after 10 minutes, **7** after 20 minutes
+
+What was still warned at the end of both 1.7.0 tests: oversized **signature buildings**, including a 1,050 room hotel with 39 rooms occupied. NCF does not hide an icon a building has earned.
 
 ### What to expect
 
 * **Install and play!** No Options settings needed.
-* Cities show reduction in 5 minutes. Allow **30+ minutes** for major changes.
+* Cities show reduction in 5 minutes. Allow **15 to 30 minutes** for retail and shop icons.
+* Leisure icons on a city carried over from 1.6.4 take longer: allow **1 to 3 hours** of play, improving the whole time. Normal or fast speed is fine.
 * A few remaining warnings? Check road access or remove excess shops. NCF doesn't hide legit problems.
 * Recommended: [mod City Watchdog](https://mods.paradoxplaza.com/mods/144908/Windows) to track NEC totals (see screenshot). Just add a "blue star" next to "Not Enough Customers".
 * Safe to remove, returns to vanilla. No Harmony patch means more compatible with other mods and the game.
@@ -86,14 +114,40 @@ tags: notification icons, no customers, commercial demand
 - **改善商业经营：** 帮助零售、餐饮、娱乐和休闲设施。
 - **帮助酒店：** 利用现有游客，提高客房入住率。
 
+### 🎡 1.7.0 新问题：休闲商业
+
+- 即使城市没有建立任何**公园区**，市民仍会前往公园、动物园、自然保护区、游乐园等休闲场所。这些出行无法成功，需求被浪费，无法到达您的商业建筑。**无论是否拥有 Park Adventures DLC 都会受影响**。这看起来是游戏本身的问题，已整理反馈给开发者。
+- **混合用途建筑**（楼下商铺、楼上住宅）的访客容量被大幅调低，游戏会过早判定其已满。
+
+NCF 现在会将这些迷失的休闲需求引导到真正积压服务的场所，并放宽混合用途建筑的拥挤惩罚。
+
+**休闲比零售恢复更慢。** 休闲场所的闲置服务只有在市民实际到访时才会下降，因此长期积压必须被逐步消耗，而不是一次性修正。
+
 ### 🎉 实际测试效果
+
+**1.7.0 零售商铺**（5.27万户家庭，初始 239 个警告）
+
+- 8分钟后剩 **31 个**
+- 15分钟后仅剩 **8 个**
+
+**1.7.0 休闲积压**（1.94万户家庭，65 个警告全为休闲）
+
+- 90分钟后剩 **30 个**
+- 3小时内降至 **4 个**
+
+两座城市均为 1.7.0 之前建立并升级而来，且没有公园区。
+
+**旧版本测试**
 
 - **13万人城市：** 165 个警告 → 约30分钟后仅剩 **4 个！**
 - **9万人城市：** 335 个警告 → 10分钟后剩 **30 个**，20分钟后仅剩 **7 个！**
 
+两次 1.7.0 测试最后剩下的警告，大多是规模过大的**地标建筑**，例如一座 1050 间客房、仅入住 39 间的酒店。NCF 不会隐藏建筑真实存在的问题。
+
 ### 使用说明
 
-- **安装即可生效！** 部分城市约5分钟可见改善，明显变化可能需要 **30分钟以上**。
+- **安装即可生效！** 部分城市约5分钟可见改善，零售商铺警告约需 **15 至 30 分钟**。
+- 从 1.6.4 升级而来的城市，**休闲类警告需要 1 至 3 小时**持续游玩，期间会稳步改善。
 - 少量警告仍可能存在，请检查道路连接或减少过剩商店。
 - **可安全卸载，恢复原版机制。不使用 Harmony 补丁。**
 - **提示：** 商业需求条满了，不代表城市真的需要更多商店！
@@ -128,8 +182,11 @@ tags: notification icons, no customers, commercial demand
 <RequiredDLC Value="" />
 <!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
 <ChangeLog>
-- Prepared compatibility with Cities: Skylines II 1.7 shopping and leisure changes.
-- Keeps vanilla shop pricing and destination choice; reduces repeated household scans that add no shopping needs.
+- Leisure: citizens who set out for park-district leisure in a city with no park district are now steered to real venues instead of losing the trip.
+- Leisure: more citizens with unmet leisure needs go out while venues sit on unsold Service, and the fullest venues are preferred.
+- Mixed-use buildings: eased the crowding penalty that made small shop units look full before they were.
+- Measured on 1.7.0 saves carried over from 1.6.4: 239 icons to 8 in 15 minutes (retail), 65 icons to 4 in under 3 hours (leisure backlog).
+- Keeps vanilla shop pricing and destination choice; every value returns to vanilla once the city is healthy.
 - Adds developer-only controls and diagnostics to compare shopping, leisure, production, hotels, and simulation speed.
 </ChangeLog>
 <!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->
