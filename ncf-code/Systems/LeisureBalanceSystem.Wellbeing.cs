@@ -70,22 +70,24 @@ namespace NoCustomersFix.Systems
 
             int mode = ShouldUseStrongMode(pressure) ? 2 :
                 pressure.StrongCount > 0 || pressure.MediumCount > 0 ? 1 : 0;
-            // A citizen who passes the seek roll but fails the physical-trip
-            // roll in CitizenBehaviorSystem is handed SetLeisureCounter(15)
-            // and returns satisfied without visiting anything. Leisure
-            // wellbeing is counter * quality, so those citizens land near
-            // 15 * quality (about 119 at the mean quality observed in test
-            // cities). A strong threshold below that figure locks exactly
-            // the citizens the boost just created out of their next attempt,
-            // leaving them to wait out the counter decay in
-            // CitizenHappinessSystem. Double the baseline instead: 152 from
-            // the 1.7 default of 76, which clears quality up to 10 and still
-            // sits inside kMaximumWellbeingThreshold. This field is read in
-            // exactly one place, the seek gate, so raising it cannot change
-            // happiness or the leisure wellbeing curve.
+            // Strong adds half the baseline again: 114 from the 1.7 default
+            // of 76. Do not raise this further. Venue visitor capacity, not
+            // citizen willingness, is the ceiling on how fast a leisure
+            // backlog can drain. Doubling the baseline to 152 was measured
+            // on a 65-icon test city: it cleared the first 17 icons faster,
+            // then stalled badly, because the extra seekers filled venues
+            // past their visitor capacity and 44% of leisure searches came
+            // back with no destination at all (against 5% at this value).
+            // Mean unused service after 40 minutes was worse, 90.2% against
+            // 88.0%, despite far more trips being made.
+            //
+            // The field itself is read in exactly one place, the seek gate
+            // in CitizenBehaviorSystem, so it cannot affect happiness or the
+            // leisure wellbeing curve. The limit is the simulation, not
+            // safety.
             int desired = mode == 2
                 ? math.min(kMaximumWellbeingThreshold,
-                    m_BaselineWellbeingThreshold * 2)
+                    (m_BaselineWellbeingThreshold * 3 + 1) / 2)
                 : mode == 1
                     ? math.min(kMaximumWellbeingThreshold,
                         (m_BaselineWellbeingThreshold * 5 + 3) / 4)

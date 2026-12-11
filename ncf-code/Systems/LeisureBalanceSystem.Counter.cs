@@ -14,7 +14,7 @@ namespace NoCustomersFix.Systems
 {
     public partial class LeisureBalanceSystem
     {
-        private const int kMaximumCounterThreshold = 15;
+        private const int kMaximumCounterThreshold = 13;
 
         private Entity m_CounterEntity;
         private int m_BaselineCounterThreshold;
@@ -55,16 +55,21 @@ namespace NoCustomersFix.Systems
             }
 
             // Test cities report a runtime baseline of 9, not the prefab
-            // source default of 13. The physical-trip roll in
-            // CitizenBehaviorSystem marks most seekers satisfied and sets
-            // their counter to 15 without a visit, so any limit below 15
-            // blocks precisely those citizens from trying again. Strong goes
-            // to 15, the ceiling of the field's own 4-bit storage, so they
-            // re-enter the seek loop instead of waiting out the counter
-            // decay; medium keeps a light easing. Like the wellbeing
-            // threshold this field is read in exactly one place, the seek
-            // gate, so raising it cannot change happiness.
-            int extra = ShouldUseStrongMode(pressure) ? 6 :
+            // source default of 13. Full (15) and almost-full (14) citizens
+            // must stay blocked by this gate, and that is deliberate.
+            //
+            // The physical-trip roll in CitizenBehaviorSystem marks most
+            // seekers satisfied and sets their counter to 15 without a
+            // visit, which makes raising this limit to 15 look free. It is
+            // not. GainLeisure clamps a visit to gain = min(gain, 15 -
+            // counter) and SpendLeisure ends the stay the moment the counter
+            // reaches 15, so a citizen who arrives already full drains a
+            // single update of service and leaves again. Letting them travel
+            // was measured on a 65-icon test city: the churn held venue
+            // visitor slots, present visitors ran past capacity (192 against
+            // 120 on mixed recreation), and 44% of leisure searches then
+            // failed to find any destination.
+            int extra = ShouldUseStrongMode(pressure) ? 3 :
                 pressure.StrongCount > 0 || pressure.MediumCount > 0 ? 1 : 0;
             int desired = math.min(
                 kMaximumCounterThreshold, m_BaselineCounterThreshold + extra);
