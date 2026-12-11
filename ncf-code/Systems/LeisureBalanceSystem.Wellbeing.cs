@@ -70,9 +70,22 @@ namespace NoCustomersFix.Systems
 
             int mode = ShouldUseStrongMode(pressure) ? 2 :
                 pressure.StrongCount > 0 || pressure.MediumCount > 0 ? 1 : 0;
+            // A citizen who passes the seek roll but fails the physical-trip
+            // roll in CitizenBehaviorSystem is handed SetLeisureCounter(15)
+            // and returns satisfied without visiting anything. Leisure
+            // wellbeing is counter * quality, so those citizens land near
+            // 15 * quality (about 119 at the mean quality observed in test
+            // cities). A strong threshold below that figure locks exactly
+            // the citizens the boost just created out of their next attempt,
+            // leaving them to wait out the counter decay in
+            // CitizenHappinessSystem. Double the baseline instead: 152 from
+            // the 1.7 default of 76, which clears quality up to 10 and still
+            // sits inside kMaximumWellbeingThreshold. This field is read in
+            // exactly one place, the seek gate, so raising it cannot change
+            // happiness or the leisure wellbeing curve.
             int desired = mode == 2
                 ? math.min(kMaximumWellbeingThreshold,
-                    (m_BaselineWellbeingThreshold * 3 + 1) / 2)
+                    m_BaselineWellbeingThreshold * 2)
                 : mode == 1
                     ? math.min(kMaximumWellbeingThreshold,
                         (m_BaselineWellbeingThreshold * 5 + 3) / 4)

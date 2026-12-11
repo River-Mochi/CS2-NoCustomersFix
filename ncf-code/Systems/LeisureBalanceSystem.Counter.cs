@@ -14,6 +14,8 @@ namespace NoCustomersFix.Systems
 {
     public partial class LeisureBalanceSystem
     {
+        private const int kMaximumCounterThreshold = 15;
+
         private Entity m_CounterEntity;
         private int m_BaselineCounterThreshold;
         private int m_LastCounterThreshold;
@@ -46,13 +48,26 @@ namespace NoCustomersFix.Systems
                 LogUtils.Info($"[NCF-LEISURE-COUNTER] yielding to external value={current}");
                 return;
             }
-            if (m_BaselineCounterThreshold < 0 || m_BaselineCounterThreshold >= 13) return;
-            // Moku's runtime baseline is 9, not the prefab source default 13.
-            // Ease this independent gate together with wellbeing. Full (15)
-            // and almost-full (14) citizens still cannot seek through this gate.
-            int extra = ShouldUseStrongMode(pressure) ? 3 :
+            if (m_BaselineCounterThreshold < 0 ||
+                m_BaselineCounterThreshold >= kMaximumCounterThreshold)
+            {
+                return;
+            }
+
+            // Test cities report a runtime baseline of 9, not the prefab
+            // source default of 13. The physical-trip roll in
+            // CitizenBehaviorSystem marks most seekers satisfied and sets
+            // their counter to 15 without a visit, so any limit below 15
+            // blocks precisely those citizens from trying again. Strong goes
+            // to 15, the ceiling of the field's own 4-bit storage, so they
+            // re-enter the seek loop instead of waiting out the counter
+            // decay; medium keeps a light easing. Like the wellbeing
+            // threshold this field is read in exactly one place, the seek
+            // gate, so raising it cannot change happiness.
+            int extra = ShouldUseStrongMode(pressure) ? 6 :
                 pressure.StrongCount > 0 || pressure.MediumCount > 0 ? 1 : 0;
-            int desired = math.min(13, m_BaselineCounterThreshold + extra);
+            int desired = math.min(
+                kMaximumCounterThreshold, m_BaselineCounterThreshold + extra);
             if (desired != current)
             {
                 config.m_LeisureCounterSeekThreshold = desired;

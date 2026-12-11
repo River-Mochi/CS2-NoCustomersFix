@@ -46,12 +46,16 @@ clears in minutes.
 | elapsed | NEC |
 | --- | --- |
 | 0 min | 65 |
-| 24 min | 50 |
-| 90 min | 30 |
-| 173 min | **4** |
+| 18 min | 50 |
+| 28 min | 40 |
+| 34 min | 30 |
+| 40 min | **23** |
 
-Entertainment 12 → 0, Meals 27 → 0, Recreation 26 → 4. The citywide leisure
-sector started at 94.7% unused service.
+Entertainment 11 → 2, Meals 26 → 10, Recreation 26 → 13. Citywide unused
+leisure service fell from 94.7% to 88.0%. The whole run was at simulation
+speed 4, and it was stopped at 40 minutes while the count was still dropping
+about an icon a minute — 23 is where the test ended, not where the city
+settles.
 
 Leisure is slower by nature, not by choice. A leisure venue's unused service
 only falls when citizens actually visit it, so a backlog built up over a
@@ -59,15 +63,24 @@ city's lifetime has to be consumed rather than corrected. NCF raises the
 share of citizens who seek leisure and steers them toward the fullest
 venues, but it will not clear an icon that real customers have not earned.
 
-The 24-minute and 173-minute rows come from different builds; the later
-seek-rate work roughly halved the early curve and was measured to 44 icons.
+An earlier build of the same fix, left running on this city, reached 4 icons
+in 173 minutes. Measured on the same city at the same speed, that build
+needed about 104 minutes to reach 23 icons where this one needs 40. Compared
+only over the stretch both builds ran at speed 4, this build is roughly 1.3
+to 1.7 times faster, and the gap widens as the run goes on.
+
+NCF's own cost falls as the city heals rather than rising: across this run
+the pressure scan dropped from 190 ms to 110 ms per 256 updates, the leisure
+scan from 88 ms to 44 ms per 64 scans, and the retail snapshot to zero once
+goods warnings had drained. Simulation speed averaged 1.8 to 2.2 at speed 4,
+with a worst sample of 0.94.
 
 ### What is left over is meant to be left over
 
-In both cities the remaining icons were oversized venues rather than broken
-ones — mostly signature buildings, including a 1,050-room hotel sitting at
-39 occupied rooms. NCF does not hide an icon that a building has genuinely
-earned.
+Where these cities were run until the count stopped falling, what stayed
+warned was oversized venues rather than broken ones — mostly signature
+buildings, including a 1,050-room hotel sitting at 39 occupied rooms. NCF
+does not hide an icon that a building has genuinely earned.
 
 ### Earlier game versions
 
@@ -78,7 +91,8 @@ earned.
 ### How long to allow
 
 - Goods and retail icons: **15–30 minutes**, as in earlier versions.
-- A deep leisure backlog on a 1.6.4 save: **one to three hours**, improving
+- A deep leisure backlog on a 1.6.4 save: most of it goes in the **first 30
+  to 45 minutes**; allow **one to three hours** for the tail. It improves
   steadily the whole time. Leave the city running at normal or fast speed.
 
 ## Compatibility

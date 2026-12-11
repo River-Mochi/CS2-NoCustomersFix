@@ -52,8 +52,12 @@ NCF now steers those lost leisure seekers toward real venues that are sitting on
 
 **1.7.0, leisure backlog** (19,400 households, 65 icons, all leisure)
 
-*   65 → **30** in 90 minutes
-*   65 → **4** in under 3 hours
+*   65 → **50** in 18 minutes
+*   65 → **30** in 34 minutes
+*   65 → **23** in 40 minutes, still falling when the test was stopped
+*   Entertainment icons 11 → **2**
+
+Left running longer on this city, an earlier build of the same fix reached **4**. That build needed about 104 minutes to reach 23 icons where this one needs 40.
 
 Both were cities built before 1.7.0 and carried over, with no park district.
 
@@ -68,7 +72,7 @@ What was still warned at the end of both 1.7.0 tests: oversized **signature buil
 
 * **Install and play!** No Options settings needed.
 * Cities show reduction in 5 minutes. Allow **15 to 30 minutes** for retail and shop icons.
-* Leisure icons on a city carried over from 1.6.4 take longer: allow **1 to 3 hours** of play, improving the whole time. Normal or fast speed is fine.
+* Leisure icons on a city carried over from 1.6.4 take longer: most of the backlog clears in the **first 30 to 45 minutes**, then allow up to a few hours for the tail. It improves the whole time. Normal or fast speed is fine.
 * A few remaining warnings? Check road access or remove excess shops. NCF doesn't hide legit problems.
 * Recommended: [mod City Watchdog](https://mods.paradoxplaza.com/mods/144908/Windows) to track NEC totals (see screenshot). Just add a "blue star" next to "Not Enough Customers".
 * Safe to remove, returns to vanilla. No Harmony patch means more compatible with other mods and the game.
@@ -132,8 +136,12 @@ NCF 现在会将这些迷失的休闲需求引导到真正积压服务的场所�
 
 **1.7.0 休闲积压**（1.94万户家庭，65 个警告全为休闲）
 
-- 90分钟后剩 **30 个**
-- 3小时内降至 **4 个**
+- 18分钟后剩 **50 个**
+- 34分钟后剩 **30 个**
+- 40分钟后剩 **23 个**，测试停止时仍在下降
+- 娱乐类警告 11 → **2**
+
+在该城市长时间运行时，本修正的早期版本最终降至 **4 个**。该早期版本需要约 104 分钟才能降至 23 个，而本版本仅需 40 分钟。
 
 两座城市均为 1.7.0 之前建立并升级而来，且没有公园区。
 
@@ -147,7 +155,7 @@ NCF 现在会将这些迷失的休闲需求引导到真正积压服务的场所�
 ### 使用说明
 
 - **安装即可生效！** 部分城市约5分钟可见改善，零售商铺警告约需 **15 至 30 分钟**。
-- 从 1.6.4 升级而来的城市，**休闲类警告需要 1 至 3 小时**持续游玩，期间会稳步改善。
+- 从 1.6.4 升级而来的城市，**休闲类警告大部分在前 30 至 45 分钟内清除**，尾部可能需要数小时，期间会稳步改善。
 - 少量警告仍可能存在，请检查道路连接或减少过剩商店。
 - **可安全卸载，恢复原版机制。不使用 Harmony 补丁。**
 - **提示：** 商业需求条满了，不代表城市真的需要更多商店！
@@ -185,9 +193,8 @@ NCF 现在会将这些迷失的休闲需求引导到真正积压服务的场所�
 - Leisure: citizens who set out for park-district leisure in a city with no park district are now steered to real venues instead of losing the trip.
 - Leisure: more citizens with unmet leisure needs go out while venues sit on unsold Service, and the fullest venues are preferred.
 - Mixed-use buildings: eased the crowding penalty that made small shop units look full before they were.
-- Measured on 1.7.0 saves carried over from 1.6.4: 239 icons to 8 in 15 minutes (retail), 65 icons to 4 in under 3 hours (leisure backlog).
+- Measured on 1.7.0 saves carried over from 1.6.4: 239 icons to 8 in 15 minutes (retail), 65 icons to 23 in 40 minutes and still falling (leisure backlog).
 - Keeps vanilla shop pricing and destination choice; every value returns to vanilla once the city is healthy.
-- Adds developer-only controls and diagnostics to compare shopping, leisure, production, hotels, and simulation speed.
 </ChangeLog>
 <!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->
 <!--Supported values Public, Private, Unlisted-->
