@@ -96,6 +96,18 @@ namespace NoCustomersFix.Localization
                     "reaches small venues; a large park sits near the empty end either way. The full-venue cap is " +
                     "not changed, so no venue takes more visitors than vanilla allows. " +
                     "OFF leaves the crowding penalty exactly as vanilla set it." },
+                { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableLeisureSpendRelief)),
+                    "NCF leisure spend relief enabled" },
+                { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableLeisureSpendRelief)),
+                    "While many shops are struggling, lowers the break-even occupancy a leisure venue is "
+                    + "measured against, so each visitor already inside buys more. Vanilla asks a venue to keep "
+                    + "three quarters of its visitor capacity filled, averaged over a whole day, before its "
+                    + "customers use up what its workforce produces; the day and night cycle alone keeps many "
+                    + "venues near half that, so unused service climbs however many customers arrive. This does "
+                    + "not send anyone anywhere and adds no pathfinding: it changes what a visit is worth, and "
+                    + "the sale stays real, with the goods leaving the shop, the money leaving the household and "
+                    + "the charge capped by the stock actually on the shelf. It fades back to vanilla as the "
+                    + "warnings clear. OFF restores the value NCF changed." },
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableHotelBooking)),
                     "NCF hotel bookings enabled" },
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableHotelBooking)),

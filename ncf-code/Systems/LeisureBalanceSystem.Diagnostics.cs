@@ -67,6 +67,64 @@ namespace NoCustomersFix.Systems
             public int Employees;
         }
 
+        // Rolling 24 hour occupancy, per resource and venue kind. A venue has
+        // to average m_BreakEvenOccupancy of its visitor capacity filled
+        // across a whole day before its visitors consume what its workforce
+        // produces, so a single evening sample says nothing: peak occupancy
+        // and the figure it would have to beat are not comparable. These are.
+        // Capacity weighted rather than a mean of hourly percentages, because
+        // capacity moves during a run as buildings level up and shops come
+        // and go.
+        private long[] m_OccupancyPresentByHour;
+        private long[] m_OccupancyCapacityByHour;
+        private bool[] m_OccupancyHourSampled;
+
+        private void RecordVenueOccupancy(int slot, int hour, int capacity, int present)
+        {
+            if (m_OccupancyHourSampled == null)
+            {
+                int cells = EconomyUtils.ResourceCount * 3 * 24;
+                m_OccupancyPresentByHour = new long[cells];
+                m_OccupancyCapacityByHour = new long[cells];
+                m_OccupancyHourSampled = new bool[cells];
+            }
+            int cell = (slot * 24) + hour;
+            m_OccupancyPresentByHour[cell] = present;
+            m_OccupancyCapacityByHour[cell] = capacity;
+            m_OccupancyHourSampled[cell] = true;
+        }
+
+        // Hours is the authority on whether the mean is usable; the mean and
+        // the gap both report -1 when no hour of this group has been sampled,
+        // and the gap is legitimately negative whenever a group sits below
+        // the occupancy it needs to break even.
+        private void SummarizeVenueOccupancy(int slot, out int hours, out double meanPct)
+        {
+            hours = 0;
+            meanPct = -1.0;
+            if (m_OccupancyHourSampled == null)
+            {
+                return;
+            }
+            long present = 0;
+            long capacity = 0;
+            for (int hour = 0; hour < 24; hour++)
+            {
+                int cell = (slot * 24) + hour;
+                if (!m_OccupancyHourSampled[cell])
+                {
+                    continue;
+                }
+                hours++;
+                present += m_OccupancyPresentByHour[cell];
+                capacity += m_OccupancyCapacityByHour[cell];
+            }
+            if (capacity > 0)
+            {
+                meanPct = 100.0 * present / capacity;
+            }
+        }
+
         private void CreateTouristDiagnosticQuery()
         {
             m_SeekingTouristQuery = GetEntityQuery(
@@ -100,6 +158,9 @@ namespace NoCustomersFix.Systems
             m_TargetLodgingLogged = 0;
             m_TargetOtherLogged = 0;
             m_HasDiagnosticConfig = false;
+            m_OccupancyPresentByHour = null;
+            m_OccupancyCapacityByHour = null;
+            m_OccupancyHourSampled = null;
             ResetSeekDiagnostics();
         }
 
@@ -546,11 +607,24 @@ namespace NoCustomersFix.Systems
             {
                 for (int kind = 0; kind < kinds.Length; kind++)
                 {
-                    VenueMix group = mix[resourceIndex * 3 + kind];
+                    int slot = (resourceIndex * 3) + kind;
+                    VenueMix group = mix[slot];
                     if (group.Shops == 0)
                     {
                         continue;
                     }
+
+                    // Retail rows report no visitor capacity, so they get no
+                    // sample and no mean rather than a division by zero.
+                    if (group.CapacityKnown > 0 && group.TotalCapacity > 0)
+                    {
+                        RecordVenueOccupancy(
+                            slot, m_TargetDiagnosticHour,
+                            group.TotalCapacity, group.PresentVisitors);
+                    }
+                    SummarizeVenueOccupancy(slot, out int occupancyHours, out double meanOccupancyPct);
+                    double breakEvenPct =
+                        100.0 * m_DiagnosticLeisureConfig.m_BreakEvenOccupancy;
                     LogUtils.Info($"[NCF-VENUE-MIX] hour={m_TargetDiagnosticHour:D2} report={report} " +
                         $"resource={resources[resourceIndex]} kind={kinds[kind]} shops={group.Shops} " +
                         $"warnings={group.Warnings} capacityKnown={group.CapacityKnown} " +
@@ -561,6 +635,10 @@ namespace NoCustomersFix.Systems
                         $"pricedShops={group.PricedShops} " +
                         $"meanPriceMultiplier={(group.PricedShops > 0 ? group.PriceMultiplierSum / group.PricedShops : -1):F3} " +
                         $"meanUnusedServicePct={(group.PricedShops > 0 ? group.UnusedServiceSum / group.PricedShops : -1):F1} " +
+                        $"occupancyHours={occupancyHours} " +
+                        $"meanOccupancyPct={meanOccupancyPct:F1} " +
+                        $"breakEvenPct={breakEvenPct:F1} " +
+                        $"occupancyGapPct={(meanOccupancyPct >= 0 ? meanOccupancyPct - breakEvenPct : -1):F1} " +
                         $"scanMs={elapsedMs:F2}");
                 }
             }

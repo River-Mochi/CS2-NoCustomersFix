@@ -55,6 +55,9 @@ namespace NoCustomersFix.Settings
         public bool EnableMixedUseCrowdingRelief { get; set; }
 
         [SettingsUISection("Benchmark", "Mode")]
+        public bool EnableLeisureSpendRelief { get; set; }
+
+        [SettingsUISection("Benchmark", "Mode")]
         public bool EnableHotelBooking { get; set; }
 
         [SettingsUISection("Benchmark", "Diagnostics")]
@@ -131,6 +134,7 @@ namespace NoCustomersFix.Settings
             EnableLeisureBoost = true;
             EnableLeisureDestinationBias = true;
             EnableMixedUseCrowdingRelief = true;
+            EnableLeisureSpendRelief = true;
             EnableHotelBooking = true;
         }
     }
