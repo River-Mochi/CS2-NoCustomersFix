@@ -102,20 +102,17 @@ namespace NoCustomersFix.Systems
         // Capacity weighted rather than a mean of hourly percentages, because
         // capacity moves during a run as buildings level up and shops come
         // and go.
-        private long[] m_OccupancyPresentByHour;
-        private long[] m_OccupancyCapacityByHour;
-        private bool[] m_OccupancyHourSampled;
+        private const int kOccupancyCells = 24;
+        private readonly long[] m_OccupancyPresentByHour =
+            new long[EconomyUtils.ResourceCount * 3 * kOccupancyCells];
+        private readonly long[] m_OccupancyCapacityByHour =
+            new long[EconomyUtils.ResourceCount * 3 * kOccupancyCells];
+        private readonly bool[] m_OccupancyHourSampled =
+            new bool[EconomyUtils.ResourceCount * 3 * kOccupancyCells];
 
         private void RecordVenueOccupancy(int slot, int hour, int capacity, int present)
         {
-            if (m_OccupancyHourSampled == null)
-            {
-                int cells = EconomyUtils.ResourceCount * 3 * 24;
-                m_OccupancyPresentByHour = new long[cells];
-                m_OccupancyCapacityByHour = new long[cells];
-                m_OccupancyHourSampled = new bool[cells];
-            }
-            int cell = (slot * 24) + hour;
+            int cell = (slot * kOccupancyCells) + hour;
             m_OccupancyPresentByHour[cell] = present;
             m_OccupancyCapacityByHour[cell] = capacity;
             m_OccupancyHourSampled[cell] = true;
@@ -129,15 +126,11 @@ namespace NoCustomersFix.Systems
         {
             hours = 0;
             meanPct = -1.0;
-            if (m_OccupancyHourSampled == null)
-            {
-                return;
-            }
             long present = 0;
             long capacity = 0;
             for (int hour = 0; hour < 24; hour++)
             {
-                int cell = (slot * 24) + hour;
+                int cell = (slot * kOccupancyCells) + hour;
                 if (!m_OccupancyHourSampled[cell])
                 {
                     continue;
@@ -185,9 +178,8 @@ namespace NoCustomersFix.Systems
             m_TargetLodgingLogged = 0;
             m_TargetOtherLogged = 0;
             m_HasDiagnosticConfig = false;
-            m_OccupancyPresentByHour = null;
-            m_OccupancyCapacityByHour = null;
-            m_OccupancyHourSampled = null;
+            System.Array.Clear(
+                m_OccupancyHourSampled, 0, m_OccupancyHourSampled.Length);
             ResetSeekDiagnostics();
         }
 
