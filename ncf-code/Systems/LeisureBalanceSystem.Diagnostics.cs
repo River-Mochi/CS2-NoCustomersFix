@@ -67,6 +67,27 @@ namespace NoCustomersFix.Systems
             public int Employees;
         }
 
+        // Measured on a 65-icon test city, 1.7.0f1, over an uninterrupted 95
+        // minute run (simulation confirmed advancing at 5750-6950 frames per
+        // real minute throughout, so none of it is idle time):
+        //
+        //   Recreation, standalone   meanOccupancyPct=19.4  gap=-40.6
+        //   Entertainment, mixed     meanOccupancyPct=82.9  gap=+22.9
+        //
+        // Entertainment runs above break-even and clears. Recreation averages
+        // 19% of its visitor capacity filled against the 75% vanilla asks of
+        // it, so its service accumulates however many customers arrive: the
+        // day and night cycle caps the average far below the requirement, and
+        // no arrival rate reaches it. Lowering m_BreakEvenOccupancy to close
+        // that gap was tried and removed in the same session. 0.60 (1.25x
+        // spend per visitor) left the gap at -40 and cost about 25% against
+        // the build without it, reaching 30 icons in 42.9 minutes where the
+        // unmodified seek levers took 33.7. Closing a 19-against-75 gap needs
+        // roughly 0.19, a 4x multiplier, which would strip the stock from
+        // every healthy venue in the city. It is a vanilla balance problem,
+        // not something this mod can reach; these counters are kept so the
+        // gap can be read directly instead of averaged by hand.
+        //
         // Rolling 24 hour occupancy, per resource and venue kind. A venue has
         // to average m_BreakEvenOccupancy of its visitor capacity filled
         // across a whole day before its visitors consume what its workforce

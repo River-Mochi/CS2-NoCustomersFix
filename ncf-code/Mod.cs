@@ -89,10 +89,6 @@
              LeisureDestinationBiasEnabled &&
              (s_BenchmarkSettings?.EnableMixedUseCrowdingRelief ?? true);
 
-         internal static bool LeisureSpendReliefEnabled =>
-             BalancingEnabled &&
-             (s_BenchmarkSettings?.EnableLeisureSpendRelief ?? true);
-
          internal static bool HotelBookingEnabled =>
              BalancingEnabled && (s_BenchmarkSettings?.EnableHotelBooking ?? true);
 
@@ -102,15 +98,13 @@
              (LeisureBoostEnabled ? 4 : 0) | (ProductionReliefEnabled ? 8 : 0) |
              (HotelBookingEnabled ? 16 : 0) | (DeferHotelBookingToTourismOverhaul ? 32 : 0) |
              (LeisureDestinationBiasEnabled ? 64 : 0) |
-             (MixedUseCrowdingReliefEnabled ? 128 : 0) |
-             (LeisureSpendReliefEnabled ? 256 : 0);
+             (MixedUseCrowdingReliefEnabled ? 128 : 0);
 
          internal static string BenchmarkModeDescription =>
              $"config={BenchmarkModeKey} householdCorrection={HouseholdCorrectionEnabled} " +
              $"leisureBoost={LeisureBoostEnabled} productionRelief={ProductionReliefEnabled} " +
              $"leisureDestinationBias={LeisureDestinationBiasEnabled} " +
              $"mixedUseCrowdingRelief={MixedUseCrowdingReliefEnabled} " +
-             $"leisureSpendRelief={LeisureSpendReliefEnabled} " +
              $"hotelBooking={HotelBookingEnabled} deferTourism={DeferHotelBookingToTourismOverhaul}";
 
          internal static bool DeferHotelBookingToTourismOverhaul =>
