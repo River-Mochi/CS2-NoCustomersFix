@@ -63,6 +63,16 @@ namespace NoCustomersFix.Systems
             // say whether trips land on the venues that need them.
             public int WarnedCapacity;
             public int WarnedPresent;
+
+            // Signature venues carry far more visitor capacity than ordinary
+            // ones, and m_CapacityPenalty scores occupancy share rather than
+            // free slots, so a large venue stays attractive while a small one
+            // reads as full. These two say how much of a group's capacity and
+            // how many of its actual visitors sit in signature buildings, so
+            // the share of customers they absorb can be compared against the
+            // share of venues they represent.
+            public int SignatureCapacity;
+            public int SignaturePresent;
             public int PricedShops;
             public double PriceMultiplierSum;
             public double UnusedServiceSum;
@@ -608,6 +618,10 @@ namespace NoCustomersFix.Systems
                     {
                         group.WarnedCapacity += capacity;
                     }
+                    if (signature)
+                    {
+                        group.SignatureCapacity += capacity;
+                    }
                 }
                 if (m_DiagnosticLocations.m_LocationVisitors.TryGetBuffer(location, out var visitors))
                 {
@@ -618,6 +632,10 @@ namespace NoCustomersFix.Systems
                     if (warned)
                     {
                         group.WarnedPresent += present;
+                    }
+                    if (signature)
+                    {
+                        group.SignaturePresent += present;
                     }
                     if (warned && present == 0)
                     {
@@ -683,6 +701,11 @@ namespace NoCustomersFix.Systems
                         $"warnedCapacity={group.WarnedCapacity} " +
                         $"warnedPresent={group.WarnedPresent} " +
                         $"aimIndex={aimIndex:F2} " +
+                        $"signatureCapacity={group.SignatureCapacity} " +
+                        $"signaturePresent={group.SignaturePresent} " +
+                        $"signatureCapacityPct={(group.TotalCapacity > 0 ? 100.0 * group.SignatureCapacity / group.TotalCapacity : -1):F1} " +
+                        $"signatureVisitorPct={(group.PresentVisitors > 0 ? 100.0 * group.SignaturePresent / group.PresentVisitors : -1):F1} " +
+                        $"signatureShopPct={(group.Shops > 0 ? 100.0 * group.SignatureShops / group.Shops : -1):F1} " +
                         $"scanMs={elapsedMs:F2}");
                 }
             }
