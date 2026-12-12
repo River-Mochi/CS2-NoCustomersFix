@@ -66,18 +66,17 @@ namespace NoCustomersFix.Systems
         // struggle lets store fill decide; it returns to baseline with
         // everything else.
         //
-        // Strong mode sits at the kMinRandomPenalty floor. A 65-icon test
-        // city measured 473 committed Leisure trips per game hour while
-        // strong mode was engaged, which is enough traffic to drain the
-        // backlog; at a 1500 spread the store-fill preference still lost to
-        // noise, so those trips scattered across healthy venues instead of
-        // the starving ones. Lowering the spread re-aims existing trips and
-        // adds none, so it costs no extra travel, pathfinding, or citizen
-        // updates. m_CapacityPenalty.y deliberately stays at its strong
-        // value as the brake on the convergence this creates: both must not
-        // be loosened together.
+        // Narrowing the spread to the kMinRandomPenalty floor (scale 0.17)
+        // was measured on a 65-icon test city and reverted. It did re-aim
+        // trips, but with the spread gone citizens converged on the same few
+        // venues and mixed-use rows ran far past capacity: 312 present
+        // against 120 on Recreation, 276 against 52 on Entertainment, both
+        // at the 18:00 peak. m_CapacityPenalty.y at its strong value did not
+        // brake it, because that penalty scores occupancy share and a
+        // 4-seat rented venue reads the same at 4 visitors as at 40. The
+        // spread is what keeps small venues from being swamped; keep it.
         private const float kMediumRandomScale = 0.80f;
-        private const float kStrongRandomScale = 0.17f;
+        private const float kStrongRandomScale = 0.50f;
         private const float kMinRandomPenalty = 500f;
 
         // m_CapacityPenalty is a function of occupancy share, not of free

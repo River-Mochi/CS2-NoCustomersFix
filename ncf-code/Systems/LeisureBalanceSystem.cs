@@ -141,10 +141,12 @@ namespace NoCustomersFix.Systems
             RestoreDestinationBiasIfOwned();
             RestoreWellbeingThresholdIfOwned();
             RestoreCounterThreshold();
+            RestoreBreakEvenOccupancy();
             ResetState();
             ResetDestinationBiasState();
             ResetWellbeingThresholdState();
             ResetCounterThreshold();
+            ResetBreakEvenOccupancy();
 #if NCF_PERF_TEST
             ResetTargetDiagnostics();
             m_PerfLeisureScans = 0;
@@ -164,6 +166,7 @@ namespace NoCustomersFix.Systems
             RestoreDestinationBiasIfOwned();
             RestoreWellbeingThresholdIfOwned();
             RestoreCounterThreshold();
+            RestoreBreakEvenOccupancy();
 
             base.OnDestroy();
         }
@@ -183,9 +186,11 @@ namespace NoCustomersFix.Systems
                 RestoreBaselineIfOwned();
                 RestoreWellbeingThresholdIfOwned();
                 RestoreCounterThreshold();
+                RestoreBreakEvenOccupancy();
                 ResetState();
                 ResetWellbeingThresholdState();
                 ResetCounterThreshold();
+                ResetBreakEvenOccupancy();
                 // Keep the hourly read-only comparison available in OFF mode.
                 if (!IsTargetDiagnosticHourDue() &&
                     !Mod.LeisureDestinationBiasEnabled)
@@ -226,6 +231,7 @@ namespace NoCustomersFix.Systems
             ApplyDestinationBias(pressure);
             ApplyWellbeingThreshold(pressure);
             ApplyCounterThreshold(pressure);
+            ApplyBreakEvenOccupancy(pressure);
 #if NCF_PERF_TEST
             RecordLeisureScan(System.Diagnostics.Stopwatch.GetTimestamp() - scanStart, pressure);
 #endif

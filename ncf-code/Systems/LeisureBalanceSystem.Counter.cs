@@ -69,12 +69,11 @@ namespace NoCustomersFix.Systems
             // visitor slots, present visitors ran past capacity (192 against
             // 120 on mixed recreation), and 44% of leisure searches then
             // failed to find any destination.
-            // Strong goes to the kMaximumCounterThreshold cap. A citizen at
-            // counter 13 still has 15 - 13 = 2 points of gain left, so the
-            // visit is a real one and GainLeisure does not clamp it to zero
-            // the way a 14 or 15 arrival is clamped. That distinction is why
-            // 13 is safe and the measured 15 was not.
-            int extra = ShouldUseStrongMode(pressure) ? 4 :
+            // Strong deliberately stops one short of kMaximumCounterThreshold.
+            // Taking it to 13 was measured on a 65-icon test city: it bought
+            // no extra clearing per game hour and the added trips worsened
+            // the mixed-use crowding recorded in the Pathfinding partial.
+            int extra = ShouldUseStrongMode(pressure) ? 3 :
                 pressure.StrongCount > 0 || pressure.MediumCount > 0 ? 1 : 0;
             int desired = math.min(
                 kMaximumCounterThreshold, m_BaselineCounterThreshold + extra);
