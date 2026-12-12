@@ -10,8 +10,6 @@
 <LongDescription>
 # 🛒 Too many "Not Enough Customers" icons?
 
-**满城都是“顾客不足”警告**
-
 **Adding more citizens doesn't always fix it!**
 
 NCF mod helps struggling shops recover by balancing production and shopping. No fake shoppers, no complicated settings!
@@ -25,16 +23,18 @@ NCF mod helps struggling shops recover by balancing production and shopping. No 
 
 **Result: Too much Service, and shoppers keep visiting healthy shops instead of desperate shops with NEC icons!**
 
-### New in 1.7.0: leisure businesses 🎡
+### New in 1.7.0 leisure businesses 🎡
 
-Since 1.7.0 many players see NEC icons over restaurants, entertainment and recreation. Two things are working against those businesses.
+NEC icons over meals, entertainment and recreation. Two things are working against those businesses.
 
-*   Citizens keep setting out for **park-district leisure** (city park, zoo, nature reserve, amusement park) **even when your city has no park district at all**. Those trips cannot succeed, so the leisure demand is thrown away instead of reaching your businesses. This happens whether or not you own the Park Adventures DLC, and owning it without drawing a district is the same as not owning it. It looks like a vanilla bug and it has been written up for the developers.
-*   **Mixed-use buildings** (shop downstairs, homes upstairs) are given a much smaller visitor capacity, so the game treats them as crowded long before they really are.
+*   Citizens keep setting out for **park-district leisure** (city park, zoo, nature reserve, amusement park) **even when the city has no park district**. Those trips cannot succeed, so the leisure demand is thrown away instead of reaching the businesses. This happens whether or not the Park Adventures DLC is owned.
+* It's recommended to make at least one park district to avoid this problem if you own the DLC.
+*   **Mixed-use buildings** (shop downstairs, homes upstairs) are given a much smaller visitor capacity, so the game treats them as crowded before they really are.
 
 NCF now steers those lost leisure seekers toward real venues that are sitting on unsold Service, and eases the crowding penalty holding mixed-use shops back.
 
-**Leisure takes longer to fix than retail.** A leisure venue's unused Service only falls when citizens actually walk in, so a backlog built up over your city's lifetime has to be used up rather than corrected. Expect steady improvement over an hour or more, not minutes.
+* **Leisure takes longer to fix than retail.** A leisure venue's unused Service only falls when citizens actually walk in, so a backlog built up over your city's lifetime has to be used up rather than corrected.
+* Expect steady improvement over an hour or more, not minutes.
 
 ### How this mod helps
 
@@ -45,7 +45,7 @@ NCF now steers those lost leisure seekers toward real venues that are sitting on
 
 ### Real test results 🎉
 
-**1.7.0, shops and retail** (52,700 households, 239 icons at load)
+**1.7.0, retail shops** (52,700 households, 239 icons at load)
 
 *   239 → **31** in 8 minutes
 *   239 → **8** in 15 minutes
@@ -181,7 +181,7 @@ NCF 现在会将这些迷失的休闲需求引导到真正积压服务的场所�
 <!--Link to the forum post where the mod can be discussed-->
 <ForumLink Value="" />
 <!--Version of the mod-->
-<ModVersion Value="0.7.1" />
+<ModVersion Value="0.8.0" />
 <!--Recommended version of the base game to use the mod-->
 <GameVersion Value="1.7.*" />
 <!--Dependency for the mod, can be set multiple times-->
@@ -193,7 +193,7 @@ NCF 现在会将这些迷失的休闲需求引导到真正积压服务的场所�
 - Leisure: citizens who set out for park-district leisure in a city with no park district are now steered to real venues instead of losing the trip.
 - Leisure: more citizens with unmet leisure needs go out while venues sit on unsold Service, and the fullest venues are preferred.
 - Mixed-use buildings: eased the crowding penalty that made small shop units look full before they were.
-- Measured on 1.7.0 saves carried over from 1.6.4: 239 icons to 8 in 15 minutes (retail), 65 icons to 23 in 40 minutes and still falling (leisure backlog).
+- Measured on 1.7.0 saves carried over from 1.6.4: 239 icons to 8 in 15 minutes (retail), 65 icons to 23 in 40 minutes and still falling.
 - Keeps vanilla shop pricing and destination choice; every value returns to vanilla once the city is healthy.
 </ChangeLog>
 <!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->
