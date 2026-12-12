@@ -1,4 +1,4 @@
-// <copyright file="LeisureBalanceSystem.Counter.cs" company="River-Mochi">
+﻿// <copyright file="LeisureBalanceSystem.Counter.cs" company="River-Mochi">
 // Copyright (c) 2026 River-Mochi. All rights reserved.
 // Licensed under the GNU General Public License v3.0 or later,
 // with the Cities: Skylines II Linking Exception.
@@ -69,7 +69,12 @@ namespace NoCustomersFix.Systems
             // visitor slots, present visitors ran past capacity (192 against
             // 120 on mixed recreation), and 44% of leisure searches then
             // failed to find any destination.
-            int extra = ShouldUseStrongMode(pressure) ? 3 :
+            // Strong goes to the kMaximumCounterThreshold cap. A citizen at
+            // counter 13 still has 15 - 13 = 2 points of gain left, so the
+            // visit is a real one and GainLeisure does not clamp it to zero
+            // the way a 14 or 15 arrival is clamped. That distinction is why
+            // 13 is safe and the measured 15 was not.
+            int extra = ShouldUseStrongMode(pressure) ? 4 :
                 pressure.StrongCount > 0 || pressure.MediumCount > 0 ? 1 : 0;
             int desired = math.min(
                 kMaximumCounterThreshold, m_BaselineCounterThreshold + extra);

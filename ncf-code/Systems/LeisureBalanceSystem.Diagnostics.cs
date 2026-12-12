@@ -1,4 +1,4 @@
-// <copyright file="LeisureBalanceSystem.Diagnostics.cs" company="River-Mochi">
+﻿// <copyright file="LeisureBalanceSystem.Diagnostics.cs" company="River-Mochi">
 // Copyright (c) 2026 River-Mochi. All rights reserved.
 // Licensed under the GNU General Public License v3.0 or later,
 // with the Cities: Skylines II Linking Exception.
@@ -57,6 +57,12 @@ namespace NoCustomersFix.Systems
             public int VisitorCountKnown;
             public int PresentVisitors;
             public int WarningZeroVisitors;
+
+            // Aiming check for the strong-mode destination bias: capacity and
+            // occupied slots counted only at warned venues, so the report can
+            // say whether trips land on the venues that need them.
+            public int WarnedCapacity;
+            public int WarnedPresent;
             public int PricedShops;
             public double PriceMultiplierSum;
             public double UnusedServiceSum;
@@ -606,6 +612,10 @@ namespace NoCustomersFix.Systems
                 {
                     group.CapacityKnown++;
                     group.TotalCapacity += capacity;
+                    if (warned)
+                    {
+                        group.WarnedCapacity += capacity;
+                    }
                 }
                 if (m_DiagnosticLocations.m_LocationVisitors.TryGetBuffer(location, out var visitors))
                 {
@@ -613,6 +623,10 @@ namespace NoCustomersFix.Systems
                         ref m_DiagnosticLocations.m_RideVisitors);
                     group.VisitorCountKnown++;
                     group.PresentVisitors += present;
+                    if (warned)
+                    {
+                        group.WarnedPresent += present;
+                    }
                     if (warned && present == 0)
                     {
                         group.WarningZeroVisitors++;
@@ -646,6 +660,20 @@ namespace NoCustomersFix.Systems
                     SummarizeVenueOccupancy(slot, out int occupancyHours, out double meanOccupancyPct);
                     double breakEvenPct =
                         100.0 * m_DiagnosticLeisureConfig.m_BreakEvenOccupancy;
+
+                    // aimIndex is the share of this group's occupied slots
+                    // that sit in warned venues, divided by the share of its
+                    // capacity those venues hold. Above 1.0 means trips are
+                    // landing on the venues with a backlog more often than
+                    // seat count alone would give; at 1.0 the destination
+                    // bias is doing nothing and arrivals are merely
+                    // proportional to size.
+                    double warnedCapacityShare = group.TotalCapacity > 0
+                        ? (double)group.WarnedCapacity / group.TotalCapacity : -1.0;
+                    double warnedPresentShare = group.PresentVisitors > 0
+                        ? (double)group.WarnedPresent / group.PresentVisitors : -1.0;
+                    double aimIndex = warnedCapacityShare > 0 && warnedPresentShare >= 0
+                        ? warnedPresentShare / warnedCapacityShare : -1.0;
                     LogUtils.Info($"[NCF-VENUE-MIX] hour={m_TargetDiagnosticHour:D2} report={report} " +
                         $"resource={resources[resourceIndex]} kind={kinds[kind]} shops={group.Shops} " +
                         $"warnings={group.Warnings} capacityKnown={group.CapacityKnown} " +
@@ -660,6 +688,9 @@ namespace NoCustomersFix.Systems
                         $"meanOccupancyPct={meanOccupancyPct:F1} " +
                         $"breakEvenPct={breakEvenPct:F1} " +
                         $"occupancyGapPct={(meanOccupancyPct >= 0 ? meanOccupancyPct - breakEvenPct : -1):F1} " +
+                        $"warnedCapacity={group.WarnedCapacity} " +
+                        $"warnedPresent={group.WarnedPresent} " +
+                        $"aimIndex={aimIndex:F2} " +
                         $"scanMs={elapsedMs:F2}");
                 }
             }

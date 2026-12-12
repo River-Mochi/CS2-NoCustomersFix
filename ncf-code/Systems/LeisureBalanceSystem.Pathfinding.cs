@@ -1,4 +1,4 @@
-// <copyright file="LeisureBalanceSystem.Pathfinding.cs" company="River-Mochi">
+﻿// <copyright file="LeisureBalanceSystem.Pathfinding.cs" company="River-Mochi">
 // Copyright (c) 2026 River-Mochi. All rights reserved.
 // Licensed under the GNU General Public License v3.0 or later,
 // with the Cities: Skylines II Linking Exception.
@@ -65,8 +65,19 @@ namespace NoCustomersFix.Systems
         // preference, so the preference is noise. Narrowing it while shops
         // struggle lets store fill decide; it returns to baseline with
         // everything else.
+        //
+        // Strong mode sits at the kMinRandomPenalty floor. A 65-icon test
+        // city measured 473 committed Leisure trips per game hour while
+        // strong mode was engaged, which is enough traffic to drain the
+        // backlog; at a 1500 spread the store-fill preference still lost to
+        // noise, so those trips scattered across healthy venues instead of
+        // the starving ones. Lowering the spread re-aims existing trips and
+        // adds none, so it costs no extra travel, pathfinding, or citizen
+        // updates. m_CapacityPenalty.y deliberately stays at its strong
+        // value as the brake on the convergence this creates: both must not
+        // be loosened together.
         private const float kMediumRandomScale = 0.80f;
-        private const float kStrongRandomScale = 0.50f;
+        private const float kStrongRandomScale = 0.17f;
         private const float kMinRandomPenalty = 500f;
 
         // m_CapacityPenalty is a function of occupancy share, not of free
