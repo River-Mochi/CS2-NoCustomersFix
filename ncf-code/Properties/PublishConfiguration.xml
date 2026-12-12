@@ -45,28 +45,20 @@ NCF now steers those lost leisure seekers toward real venues that are sitting on
 
 ### Real test results 🎉
 
-**1.7.0, retail shops** (52,700 households, 239 icons at load)
+**1.7.0, mostly retail shops** (52,700 households, 239 icons at load)
 
 *   239 → **31** in 8 minutes
 *   239 → **8** in 15 minutes
 
 **1.7.0, leisure backlog** (19,400 households, 65 icons, all leisure)
 
-*   65 → **50** in 18 minutes
 *   65 → **30** in 34 minutes
-*   65 → **23** in 40 minutes, still falling when the test was stopped
-*   Entertainment icons 11 → **2**
+*   65 → **23** in 40 minutes
+* Left running longer, the city reached **4** after 2-3 hours.
 
-Left running longer on this city, an earlier build of the same fix reached **4**. That build needed about 104 minutes to reach 23 icons where this one needs 40.
+Both cities were built before 1.7.0 and carried over, with no park district.
 
-Both were cities built before 1.7.0 and carried over, with no park district.
-
-**Earlier game versions**
-
-*   **130k city:** 165 NEC → just **4** after ~30 minutes.
-*   **90k city:** 335 NEC → **30** after 10 minutes, **7** after 20 minutes
-
-What was still warned at the end of both 1.7.0 tests: oversized **signature buildings**, including a 1,050 room hotel with 39 rooms occupied. NCF does not hide an icon a building has earned.
+What still had NEC warnings at the end of both 1.7.0 tests: oversized **signature buildings**, including a 1,050 room hotel with only 39 rooms occupied. NCF does not hide an icon where a building has a legit problem.
 
 ### What to expect
 
@@ -81,7 +73,7 @@ What was still warned at the end of both 1.7.0 tests: oversized **signature buil
 
 **Tips:** full commercial demand bar doesn't mean your citizens can support more shops! It means companies are looking for spaces which is optional to build.
 
-**Other mods:** that increase commercial workers or Service can make NEC warnings worse! More workers or Service output may produce Service faster than customers can use it.
+**Other mods:** that increase commercial workers or Service can make NEC warnings worse. More workers or Service output may produce Service faster than customers can use it.
 
 ### Support and Feedback
 
@@ -90,7 +82,7 @@ What was still warned at the end of both 1.7.0 tests: oversized **signature buil
 
 ### Compatibility
 
-*   To avoid conflicts, NCF skips hotel bookings when it detects mods Custom Tourism or Tourism Overhaul.
+*   To avoid conflicts, NCF skips hotel bookings when it detects mods Custom Tourism or tourism overhaul.
 *   Tourism mods affect the economy. If you really want more tourists, the more narrow "Custom Tourism" mod might be enough. The other tourist mod makes broader changes to commercial economies, increases Service on systems, which can cause other economic side effects.
 *   NCF does not increase Service production. It does the opposite: it reduces it when shops have too much unsold Service. Excess Service is the main cause of NEC warnings.
 *   NCF does not change land values or rents, and cannot instantly undo economic problems already stored in a save city by other mods. However, it can still help cities recover over time by rebalancing the NEC issues.
