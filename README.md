@@ -8,6 +8,22 @@ Shops can keep producing Service faster than customers can use it, especially wh
 
 Vanilla starts slowing production at 80% full Service, but shops can still reach the critical 90% NEC threshold.
 
+### Signature buildings crowd out your small shops
+
+Measured in a 19,400-household test city: **8 signature leisure buildings out
+of 79 held 51% of every visitor seat in town.**
+
+The game also decides whether a venue looks busy by *percentage* full rather
+than by empty seats. A 180-seat signature venue that is only a third full
+still reads as quiet and keeps attracting customers. A 3-seat corner cafe that
+is two thirds full reads as packed and gets skipped.
+
+So the big landmarks take the customers the little shops needed, and the
+little shops are the ones that end up with the icon. NCF already eases the
+crowding penalty that does this, but it cannot change how large signature
+buildings are. **If your city is full of signature buildings, keeping fewer of
+them leaves more customers for ordinary businesses.**
+
 ## Features
 
 - **Preventive balancing:** Starts reducing production at 80% unused Service and applies strong relief at 84%.

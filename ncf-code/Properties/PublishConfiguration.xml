@@ -30,6 +30,7 @@ NEC icons over meals, entertainment and recreation. Two things are working again
 *   Citizens keep setting out for **park-district leisure** (city park, zoo, nature reserve, amusement park) **even when the city has no park district**. Those trips cannot succeed, so the leisure demand is thrown away instead of reaching the businesses. This happens whether or not the Park Adventures DLC is owned.
 * It's recommended to make at least one park district to avoid this problem if you own the DLC.
 *   **Mixed-use buildings** (shop downstairs, homes upstairs) are given a much smaller visitor capacity, so the game treats them as crowded before they really are.
+*   **Signature buildings are very big, and that hurts your small shops.** In the test city, **8 signature leisure buildings out of 79 held 51% of every visitor seat in town**. On top of that, the game decides whether a venue looks busy by *percentage* full, not by empty seats. So a 180-seat signature venue that is only a third full still reads as quiet and keeps pulling customers in, while a 3-seat corner cafe that is two thirds full reads as packed and gets skipped. The big landmarks take the customers the little shops needed. If your city is full of signature buildings, keeping fewer of them leaves more customers for ordinary businesses.
 
 NCF now steers those lost leisure seekers toward real venues that are sitting on unsold Service, and eases the crowding penalty holding mixed-use shops back.
 
