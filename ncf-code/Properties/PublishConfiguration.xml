@@ -85,7 +85,7 @@ Some remaining NEC warnings were on oversized **signature buildings**, including
 
 ### Compatibility
 
-*   Compatible with EconomyEX (tested on the previous version).
+*   Compatible with EconomyEX mod.
 *   To avoid conflicts, NCF skips its own hotel bookings when it detects active booking systems from Custom Tourism or Tourism Overhaul.
 *   Tourism mods may change the economy. If you mainly want more tourists, Custom Tourism is a narrower option.
 *   NCF does not increase Service production. It does the opposite: it reduces it when shops have too much unsold Service. Excess unused Service is a key condition for NEC warnings.
@@ -129,7 +129,7 @@ NCF 通过减少过剩的服务产出、调整购物需求，帮助商店恢复�
 
 ### 使用与兼容性
 
-- 兼容 EconomyEX（上一版本已测试）。
+- 兼容 EconomyEX 模组。
 - **安装即可生效！** 部分城市约 5 分钟即可看到改善。
 - 少量警告仍可能存在，请检查道路连接，或减少过剩的商业建筑。
 - 可卸载并恢复原版平衡机制，不使用 Harmony 补丁。
