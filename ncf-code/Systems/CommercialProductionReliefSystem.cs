@@ -633,6 +633,11 @@ namespace NoCustomersFix.Systems
                         // GetWorkforce ignores an Employee whose worker is not
                         // a valid Citizen. The real entry is restored immediately
                         // after ServiceCompanySystem finishes.
+                        //
+                        // A save cannot catch this: SaveGameSystem is MainLoop,
+                        // SimulationSystem is LateUpdate, and GameSimulation is
+                        // one uninterrupted loop, so prepare and restore always
+                        // land in the same pass. Phases never nest.
                         employee.m_Worker = Entity.Null;
                         companyEmployees[j] = employee;
 #if DEBUG || NCF_PERF_TEST
