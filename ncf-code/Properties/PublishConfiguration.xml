@@ -71,9 +71,9 @@ Some remaining NEC warnings were on oversized **signature buildings**, including
 * Leisure warnings on older saves may take longer. In our tests, many cleared within 30 to 45 minutes, with further improvement over a few hours. Results vary by city and actual simulation speed.
 * A few remaining warnings? Check road access or remove excess shops. NCF doesn't hide legit problems.
 * Recommended: [mod City Watchdog](https://mods.paradoxplaza.com/mods/144908/Windows) to track NEC totals (see screenshot). Just add a "blue star" next to "Not Enough Customers".
-* Can be removed without requiring custom save components. Vanilla balancing resumes; existing purchases and reservations remain. No Harmony patches.
-* NCF is intended to help until vanilla commercial balancing improves.
-* NCF works with vanilla simulation rather than hiding warnings. It cannot fix every case of excess commercial capacity or poor building access.
+*   Safe to remove anytime, returns to vanilla. No Harmony patch means more compatible with other mods and the game.
+*   NCF is intended to help until the game fixes commercial balancing in the future.
+*   NCF works with vanilla rather than hiding warnings. It cannot fix every case of excess commercial capacity or poor building access.
 
 **Tips:** full commercial demand bar doesn't mean your citizens can support more shops! It means companies are looking for space, not that every new shop will have enough customers.
 
