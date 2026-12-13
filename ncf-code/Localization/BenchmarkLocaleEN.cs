@@ -71,7 +71,7 @@ namespace NoCustomersFix.Localization
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableLeisureBoost)),
                     "NCF leisure seeking boost enabled" },
                 { m_Settings.GetOptionDescLocaleID(nameof(BenchmarkSettings.EnableLeisureBoost)),
-                    "Adjusts the leisure seek roll, wellbeing threshold, and leisure-counter threshold under commercial pressure. " +
+                    "Adjusts the leisure seek roll, wellbeing and leisure-counter thresholds, and Service use per visit under commercial pressure. " +
                     "OFF restores the values NCF changed. " +
                     "Vanilla still chooses destinations, including parks. Reload the original save." },
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableLeisureDestinationBias)),
@@ -94,7 +94,7 @@ namespace NoCustomersFix.Localization
                     "looks crowded at the occupancy it needs to break even, while a large venue with the same two " +
                     "visitors looks empty. This eases that penalty while many shops are struggling, which mostly " +
                     "reaches small venues; a large park sits near the empty end either way. The full-venue cap is " +
-                    "not changed, so no venue takes more visitors than vanilla allows. " +
+                    "not changed; vanilla capacity checks still apply. " +
                     "OFF leaves the crowding penalty exactly as vanilla set it." },
                 { m_Settings.GetOptionLabelLocaleID(nameof(BenchmarkSettings.EnableHotelBooking)),
                     "NCF hotel bookings enabled" },
