@@ -25,15 +25,14 @@ NCF mod helps struggling shops recover by balancing production and shopping. No 
 
 **Result: Service can pile up faster than customers use it, leaving shops with NEC warnings.**
 
-### New in 1.7.0 leisure businesses 🎡
+### New in 1.7.0: leisure businesses 🎡
 
-NEC icons over meals, entertainment and recreation? Several things work against those businesses.
+Leisure businesses provide meals, entertainment or recreation. Several things work against those businesses now.
 
-* Citizens can seek **park-district leisure** (city park, zoo, nature reserve, amusement park) even when the city has no park district.
-Those searches can fail instead of finding another leisure destination.
+* Citizens can seek **park-district leisure** (city park, zoo, nature reserve, amusement park) even when the city has no park district. Those searches can fail instead of finding another leisure destination.
 * If you own Park Adventures, create at least one park district. Otherwise, some leisure trips may fail because citizens can't find their chosen activity.
-* Mixed-use buildings with leisure shop (meals, entertainment, recreation) have much smaller visitor capacities. The new crowding penalty in 1.7.0 makes them look busy even with just a few customers, causing citizens to choose other venues instead and leads to more NEC icons for Leisure in Mixed buildngs.
-*   **Large signature buildings can compete with smaller shops.** In the test city, **8 signature leisure buildings out of 79 held 51% of leisure visitor capacity in the test city**. On top of that, the game decides whether a venue looks busy by *percentage* full, not by empty seats. So a 180-seat signature venue that is only a third full receives a lower crowding penalty, while a 3-seat corner cafe that is two thirds full receives a stronger crowding penalty. Large landmarks can therefore compete heavily with smaller shops. If your city has many signature buildings, reducing excess leisure capacity may help.
+* **Mixed-use buildings with leisure shops** (like meals) have much smaller visitor capacities. The new crowding penalty in 1.7.0 makes them look busy even with just a few customers, causing citizens to choose other venues instead and leading to more NEC icons in mixed-use leisure businesses.
+*   **Large signature buildings can compete with smaller shops.** In the test city, **8 signature leisure buildings out of 79 held 51% of leisure visitor capacity**. On top of that, the game decides whether a venue looks busy by *percentage* full, not by empty seats. So a 180-seat signature venue that is only a third full receives a lower crowding penalty, while a 3-seat corner cafe that is two thirds full receives a stronger crowding penalty. Large landmarks can therefore compete heavily with smaller shops. If your city has many signature buildings, reducing excess leisure capacity may help.
 
 NCF makes it easier for leisure seekers to find alternative destinations, favors venues with unused Service, and eases the crowding penalty that can disadvantage small shops. Under strong pressure, actual leisure visits also consume more Service.
 
@@ -58,7 +57,7 @@ NCF makes it easier for leisure seekers to find alternative destinations, favors
 
 * 65 → **20** in ~30 minutes
 * Times depend on the speed your city runs. Slower simulation speeds generally mean longer recovery times.
-* Left running longer, the city reached **4** after 2 hours.
+* Left running longer, the city reached **4** after 2 hours at normal speed.
 
 Both cities were built before 1.7.0 and carried over, with no park district.
 
@@ -86,13 +85,13 @@ Some remaining NEC warnings were on oversized **signature buildings**, including
 
 ### Compatibility
 
+*   ✅ **Compatible with [Realistic Signature Buildings](https://mods.paradoxplaza.com/mods/167865/Windows).** The two mods address different parts of the problem.
 *   Compatible with EconomyEX mod.
 *   To avoid conflicts, NCF skips its own hotel bookings when it detects active booking systems from Custom Tourism or Tourism Overhaul.
 *   Tourism mods may change the economy. If you mainly want more tourists, Custom Tourism is a narrower option.
 *   NCF does not increase Service production. It does the opposite: it reduces it when shops have too much unsold Service. Excess unused Service is a key condition for NEC warnings.
 *   NCF does not change land values or rents, and cannot instantly undo economic problems already stored in a save city by other mods. However, it can still help cities recover over time by rebalancing the NEC issues.
 *   **Other mods can work against NCF** by increasing commercial workers or Service production, leading to more unsold Service faster than citizens can use it.
-*   ✅ **Complementary to Realistic Signature Buildings.** The two mods address different parts of the problem. RSB can reduce excessive signature building visitor capacity, while NCF helps struggling businesses attract customers.
 
 ### Credits and Thanks
 
@@ -105,38 +104,47 @@ tags: notification icons, no customers, commercial demand
 
 **🛒 满城都是“顾客不足”警告？增加人口也不一定能解决！**
 
-NCF 通过减少过剩的服务产出、调整购物需求，帮助商店恢复经营。**不制造虚假顾客，安装即用，无需设置！**
+NCF 通过减少过剩的服务产出、调整购物需求，帮助商店恢复经营。
+
+**不制造虚假顾客，安装即用，无需设置！**
 
 ### ✅ 主要功能
 
-- 提前减少过剩的服务产出，不改变招聘目标。
-- 利用现有居民，分散额外购物需求，帮助零售、餐饮、娱乐和休闲商业。
-- 利用现有游客，帮助酒店提高入住率。
+* **提前预防：** 大多数商铺的闲置服务达到 80% 时开始减产，混合用途建筑中的商铺则更早开始减产，不改变招聘目标。
+* 利用现有居民，分散额外购物需求，帮助零售、餐饮、娱乐和休闲商业。
+* 利用现有游客，帮助酒店提高入住率。
 
-### 🎡 1.7.0 休闲商业改善
+### 🎡 1.7.0 休闲商业新问题
 
-- 即使城市没有公园区，也能帮助市民找到其他合适的休闲场所，减少无效出行。
-- 帮助小型商铺吸引更多顾客，尤其是楼下商铺、楼上住宅的混合用途建筑。
-- 服务严重积压时，让顾客每次实际到访消耗更多服务，加快恢复速度。
+* 即使城市没有公园区，市民仍可能选择公园区内的休闲活动，导致部分出行失败。如果拥有 Park Adventures DLC，**强烈建议至少建立一个公园区**，减少无效出行。
+* **混合用途建筑**中的餐饮、娱乐等休闲商铺，访客容量较小。1.7.0 新增的拥挤惩罚机制，让这些商铺即使只有几位顾客，也容易被游戏判定为繁忙，导致其他顾客转向别处。
+* **大型标志性建筑**也会与普通商铺争夺顾客。在测试城市中，79 家休闲商业设施里，仅 8 座标志性建筑就占据了全市 51% 的休闲访客容量。
 
-### 🎉 1.7.0 实际测试
+NCF 改善休闲目的地选择，减少无效出行，缓解拥挤惩罚，帮助小型商铺吸引更多顾客。服务严重积压时，还会提高顾客实际到访时的服务消耗量，加快恢复速度。
 
-- **以零售为主的城市：** 239 个警告 → 8 分钟后剩 **31 个**，15 分钟后仅剩 **8 个**！
-- **休闲商业积压：** 65 个警告 → 约 30 分钟后剩 **20 个**，运行约 2 小时后仅剩 **4 个**！
+### 🎉 实际测试效果
 
-- **13 万人城市：** 165 个警告 → 约 30 分钟后仅剩 **4 个**！
+* **1.7.0 零售商业：** 239 个警告 → 8 分钟后剩 **31 个**，15 分钟后仅剩 **8 个**！
+* **1.7.0 休闲商业：** 65 个警告 → 约 30 分钟后剩 **20 个**，以正常速度运行约 2 小时后仅剩 **4 个**！
+* **13 万人城市：** 165 个警告 → 约 30 分钟后仅剩 **4 个**！
 
-两座 1.7.0 测试城市均从旧版本升级而来，且没有公园区。休闲商业通常比零售恢复更慢，实际效果取决于城市情况和模拟速度。
+两座 1.7.0 测试城市均从旧版本升级而来，且没有公园区。
 
-### 使用与兼容性
+### 使用说明
 
-- 兼容 EconomyEX 模组。
-- **安装即可生效！** 部分城市约 5 分钟即可看到改善。
-- 少量警告仍可能存在，请检查道路连接，或减少过剩的商业建筑。
-- 可卸载并恢复原版平衡机制，不使用 Harmony 补丁。
-- 检测到 Custom Tourism 或 Tourism Overhaul 的酒店预订系统正在运行时，NCF 会跳过自己的酒店预订。
-- 推荐搭配 Realistic Signature Buildings，减少大型标志性建筑对普通商铺的顾客竞争。
-- **提示：** 商业需求条满了，不代表城市真的需要更多商店！
+* **安装即可生效！** 部分城市约 5 分钟可见改善，零售商业通常恢复较快，可先运行 15 至 30 分钟。
+* **休闲商业恢复较慢。** 积压的服务需要顾客实际到访才能逐步消耗，可能需要数小时，具体取决于城市情况和模拟速度。
+* 少量警告仍可能存在，请检查道路连接，或减少过剩的商业建筑。NCF 不会隐藏真正存在的问题。
+* 可卸载并恢复原版平衡机制，不使用 Harmony 补丁。
+* **提示：** 商业需求条满了，不代表城市真的需要更多商店！
+
+### 模组兼容性
+
+* ✅ 兼容 [Realistic Signature Buildings](https://mods.paradoxplaza.com/mods/167865/Windows) 模组。
+* 兼容 EconomyEX 模组。
+* 检测到 Custom Tourism 或 Tourism Overhaul 的酒店预订系统正在运行时，NCF 会跳过自己的酒店预订。
+* NCF 不修改地价或租金，但可以通过调整商业供需帮助城市逐步恢复平衡。
+* 增加商业员工或服务产出的其他模组，可能加重服务积压，影响 NCF 的效果。
 
 作者：River-Mochi
 
@@ -165,7 +173,7 @@ NCF 通过减少过剩的服务产出、调整购物需求，帮助商店恢复�
 - Updated for game 1.7.0.
 - Improved retail, leisure and entertainment balancing.
 - Fewer wasted leisure trips in cities without park districts.
-- Helps small shops attract more customers, especially in Mixed-use buildings.
+- Helps small shops attract more customers, especially in mixed-use buildings.
 - Improved reliability and mod compatibility.
 </ChangeLog>
 <!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->
