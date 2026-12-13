@@ -54,25 +54,13 @@ namespace NoCustomersFix.Systems
                 return;
             }
 
-            // Test cities report a runtime baseline of 9, not the prefab
-            // source default of 13. Full (15) and almost-full (14) citizens
-            // must stay blocked by this gate, and that is deliberate.
-            //
-            // The physical-trip roll in CitizenBehaviorSystem marks most
-            // seekers satisfied and sets their counter to 15 without a
-            // visit, which makes raising this limit to 15 look free. It is
-            // not. GainLeisure clamps a visit to gain = min(gain, 15 -
-            // counter) and SpendLeisure ends the stay the moment the counter
-            // reaches 15, so a citizen who arrives already full drains a
-            // single update of service and leaves again. Letting them travel
-            // was measured on a 65-icon test city: the churn held venue
-            // visitor slots, present visitors ran past capacity (192 against
-            // 120 on mixed recreation), and 44% of leisure searches then
-            // failed to find any destination.
-            // Strong deliberately stops one short of kMaximumCounterThreshold.
-            // Taking it to 13 was measured on a 65-icon test city: it bought
-            // no extra clearing per game hour and the added trips worsened
-            // the mixed-use crowding recorded in the Pathfinding partial.
+            // Runtime baseline is 9 here, not the prefab default of 13.
+            // Counters 14 and 15 stay blocked on purpose:
+            // - GainLeisure clamps gain to min(gain, 15 - counter)
+            // - SpendLeisure ends the stay as soon as counter hits 15
+            // - a full arrival drains one update and leaves = churn
+            // - measured at 15: 44% of searches found no destination
+            // 13 was tested too: no extra clearing per game hour.
             int extra = ShouldUseStrongMode(pressure) ? 3 :
                 pressure.StrongCount > 0 || pressure.MediumCount > 0 ? 1 : 0;
             int desired = math.min(

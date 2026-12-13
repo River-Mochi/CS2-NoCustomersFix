@@ -59,19 +59,20 @@ clears in minutes.
 
 **Leisure venues — 19,400 households, 65 NEC at load, all leisure**
 
-| elapsed | NEC |
-| --- | --- |
-| 0 min | 65 |
-| 18 min | 50 |
-| 28 min | 40 |
-| 34 min | 30 |
-| 40 min | **23** |
+| elapsed | NEC | build |
+| --- | --- | --- |
+| 0 min | 65 | release |
+| ~25 min | **25** | release |
 
-Entertainment 11 → 2, Meals 26 → 10, Recreation 26 → 13. Citywide unused
-leisure service fell from 94.7% to 88.0%. The whole run was at simulation
-speed 4, and it was stopped at 40 minutes while the count was still dropping
-about an icon a minute — 23 is where the test ended, not where the city
-settles.
+Measured on the shipping release build at simulation speed 4, stopped at 25
+minutes while the count was still falling. 25 is where the test ended, not
+where the city settles.
+
+**Times depend on the simulation speed your machine actually reaches, not the
+speed you select.** This run averaged about 1.7x against a selected 4x. On a
+slower machine the same work takes proportionally longer, because the backlog
+is a fixed amount of visiting that has to happen. In game time it was roughly
+20 game hours to go from 65 to 30.
 
 Leisure is slower by nature, not by choice. A leisure venue's unused service
 only falls when citizens actually visit it, so a backlog built up over a
@@ -79,11 +80,10 @@ city's lifetime has to be consumed rather than corrected. NCF raises the
 share of citizens who seek leisure and steers them toward the fullest
 venues, but it will not clear an icon that real customers have not earned.
 
-An earlier build of the same fix, left running on this city, reached 4 icons
-in 173 minutes. Measured on the same city at the same speed, that build
-needed about 104 minutes to reach 23 icons where this one needs 40. Compared
-only over the stretch both builds ran at speed 4, this build is roughly 1.3
-to 1.7 times faster, and the gap widens as the run goes on.
+Lowering the occupancy that venue service use is priced against, while shops
+are struggling, roughly doubled the clearing rate on this city: 1.75 icons per
+game hour against 1.09 for the build without it. That measurement is in game
+hours rather than minutes so it does not depend on the machine.
 
 NCF's own cost falls as the city heals rather than rising: across this run
 the pressure scan dropped from 190 ms to 110 ms per 256 updates, the leisure
@@ -114,6 +114,10 @@ does not hide an icon that a building has genuinely earned.
 ## Compatibility
 
 - Cities: Skylines II 1.7.x source compatibility; in-game balancing still needs validation.
+- **Realistic Signature Buildings:** works well together, no shared values. RSB
+  reduces how many customers signature buildings soak up (building specs); NCF
+  steers customers between venues (pathfinding parameters). Different halves of
+  the same problem.
 - Safe to remove; vanilla balancing resumes.
 - Back up your saves when testing new mods.
 

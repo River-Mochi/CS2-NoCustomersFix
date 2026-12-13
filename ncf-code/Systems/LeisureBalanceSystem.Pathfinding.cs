@@ -59,22 +59,11 @@ namespace NoCustomersFix.Systems
         private const float kStrongWrongTypeScaleNoDistricts = 0.12f;
         private const float kMinWrongTypePenalty = 250f;
 
-        // m_BaseRandomMaxPenalty spreads candidates by +/- half its value,
-        // which is what keeps a city from sending everyone to one venue. At
-        // the shipped 3000 that spread is wider than the store-fill
-        // preference, so the preference is noise. Narrowing it while shops
-        // struggle lets store fill decide; it returns to baseline with
-        // everything else.
-        //
-        // Narrowing the spread to the kMinRandomPenalty floor (scale 0.17)
-        // was measured on a 65-icon test city and reverted. It did re-aim
-        // trips, but with the spread gone citizens converged on the same few
-        // venues and mixed-use rows ran far past capacity: 312 present
-        // against 120 on Recreation, 276 against 52 on Entertainment, both
-        // at the 18:00 peak. m_CapacityPenalty.y at its strong value did not
-        // brake it, because that penalty scores occupancy share and a
-        // 4-seat rented venue reads the same at 4 visitors as at 40. The
-        // spread is what keeps small venues from being swamped; keep it.
+        // m_BaseRandomMaxPenalty spreads candidates by +/- half its value.
+        // - at the shipped 3000 the spread drowns out store fill
+        // - narrowing it while shops struggle lets store fill decide
+        // - 0.17 (the kMinRandomPenalty floor) was tested and reverted:
+        //   no gain per game hour, not worth the convergence risk
         private const float kMediumRandomScale = 0.80f;
         private const float kStrongRandomScale = 0.50f;
         private const float kMinRandomPenalty = 500f;

@@ -14,26 +14,13 @@ namespace NoCustomersFix.Systems
 {
     public partial class LeisureBalanceSystem
     {
-        // m_BreakEvenOccupancy is the occupancy a venue's service use is
-        // priced against. LeisureUtils.TryGetServiceUsePerDay is its only
-        // read site in the whole simulation:
-        //
-        //   usePerDay = companyProductionPerDay
-        //               / max(1, capacity * m_BreakEvenOccupancy)
-        //
-        // so it is a pure divisor on how much Service one visitor consumes
-        // and it touches nothing else: not production, employment, pricing
-        // or pathfinding.
-        //
-        // Shipped value is 0.75. Measured 24-hour capacity-weighted occupancy
-        // on the 65-icon test city ran 6.5-38.8% for standalone leisure
-        // groups, so venues are billed against an occupancy they do not come
-        // close to reaching, and their Service pile never drains. 0.60 raises
-        // consumption per visitor by 25%, which takes the mean clearance
-        // workload on ordinary venues from 89 visitor-hours to 71.
-        //
-        // Only strong mode applies it. Once pressure falls to medium the city
-        // has few enough warnings left that vanilla pricing should resume.
+        // Occupancy a venue's Service use is priced against.
+        // - only read site is LeisureUtils.TryGetServiceUsePerDay:
+        //   usePerDay = production / max(1, capacity * breakEven)
+        // - pure divisor on consumption per visitor, nothing else
+        // - shipped 0.75, but measured occupancy was 6.5-38.8% standalone
+        // - 0.60 = 25% more drain per visitor, 89 -> 71 visitor-hours
+        // - strong mode only; medium hands it back to vanilla
         private const float kStrongBreakEvenOccupancy = 0.60f;
         private const float kBreakEvenEpsilon = 0.0005f;
 
@@ -64,17 +51,14 @@ namespace NoCustomersFix.Systems
             }
             else if (math.abs(current - m_LastBreakEven) > kBreakEvenEpsilon)
             {
-                // Another mod owns this value now. Leave it alone for the
-                // rest of the session rather than fighting over it.
+                // Someone else wrote it. Back off for the session, don't fight.
                 m_BreakEvenOwned = false;
                 m_BreakEvenYielded = true;
                 LogUtils.Info($"[NCF-LEISURE-OCCUPANCY] yielding to external value={current:F3}");
                 return;
             }
 
-            // Never raise it: a higher value would make venues consume less
-            // and is the opposite of relief. If a city ships below our target
-            // already, the baseline wins.
+            // min() so we never raise it - higher = less drain = wrong way.
             float desired = ShouldUseStrongMode(pressure)
                 ? math.min(kStrongBreakEvenOccupancy, m_BaselineBreakEven)
                 : m_BaselineBreakEven;

@@ -53,8 +53,8 @@ NCF now steers those lost leisure seekers toward real venues that are sitting on
 
 **1.7.0, leisure backlog** (19,400 households, 65 icons, all leisure)
 
-*   65 → **30** in 34 minutes
-*   65 → **23** in 40 minutes
+*   65 → **25** in about 25 minutes, still falling when the test was stopped
+*   Measured on the release build at simulation speed 4. **Times depend on the speed your city actually reaches, not the speed you pick** — this run averaged about 1.7x against a selected 4x. The backlog is a fixed amount of visiting that has to happen, so a slower machine takes proportionally longer.
 * Left running longer, the city reached **4** after 2-3 hours.
 
 Both cities were built before 1.7.0 and carried over, with no park district.
@@ -88,6 +88,7 @@ What still had NEC warnings at the end of both 1.7.0 tests: oversized **signatur
 *   NCF does not increase Service production. It does the opposite: it reduces it when shops have too much unsold Service. Excess Service is the main cause of NEC warnings.
 *   NCF does not change land values or rents, and cannot instantly undo economic problems already stored in a save city by other mods. However, it can still help cities recover over time by rebalancing the NEC issues.
 *   **Other mods can work against NCF** by increasing commercial workers or Service production, leading to more unsold Service faster than citizens can use it.
+*   ✅ **Works well with Realistic Signature Buildings.** The two mods fix opposite halves of the same problem and do not touch the same values. RSB can shrink how many customers a signature building soaks up; NCF then steers those freed customers toward the shops sitting on unsold Service.
 
 ### Credits and Thanks
 
@@ -186,7 +187,8 @@ NCF 现在会将这些迷失的休闲需求引导到真正积压服务的场所�
 - Leisure: citizens who set out for park-district leisure in a city with no park district are now steered to real venues instead of losing the trip.
 - Leisure: more citizens with unmet leisure needs go out while venues sit on unsold Service, and the fullest venues are preferred.
 - Mixed-use buildings: eased the crowding penalty that made small shop units look full before they were.
-- Measured on 1.7.0 saves carried over from 1.6.4: 239 icons to 8 in 15 minutes (retail), 65 icons to 23 in 40 minutes and still falling.
+- Measured on 1.7.0 saves carried over from 1.6.4: 239 icons to 8 in 15 minutes (retail), 65 icons to 25 in about 25 minutes and still falling (leisure backlog).
+- Leisure: lowered the occupancy that venue service use is priced against while shops are struggling, so each visitor consumes more and a backlog drains faster. Returns to vanilla as the city recovers.
 - Keeps vanilla shop pricing and destination choice; every value returns to vanilla once the city is healthy.
 </ChangeLog>
 <!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->

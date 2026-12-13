@@ -58,19 +58,14 @@ namespace NoCustomersFix.Systems
             public int PresentVisitors;
             public int WarningZeroVisitors;
 
-            // Aiming check for the strong-mode destination bias: capacity and
-            // occupied slots counted only at warned venues, so the report can
-            // say whether trips land on the venues that need them.
+            // Warned venues only - says whether trips land where needed.
             public int WarnedCapacity;
             public int WarnedPresent;
 
-            // Signature venues carry far more visitor capacity than ordinary
-            // ones, and m_CapacityPenalty scores occupancy share rather than
-            // free slots, so a large venue stays attractive while a small one
-            // reads as full. These two say how much of a group's capacity and
-            // how many of its actual visitors sit in signature buildings, so
-            // the share of customers they absorb can be compared against the
-            // share of venues they represent.
+            // Signature venues hold far more seats, and m_CapacityPenalty
+            // scores occupancy share not free slots - so a big venue still
+            // reads as quiet while a 3-seat one reads as full.
+            // These let visitor share be compared against venue share.
             public int SignatureCapacity;
             public int SignaturePresent;
             public int PricedShops;
@@ -83,35 +78,19 @@ namespace NoCustomersFix.Systems
             public int Employees;
         }
 
-        // Measured on a 65-icon test city, 1.7.0f1, over an uninterrupted 95
-        // minute run (simulation confirmed advancing at 5750-6950 frames per
-        // real minute throughout, so none of it is idle time):
+        // Rolling 24h occupancy, per resource and venue kind.
+        // - a venue must average m_BreakEvenOccupancy filled over a WHOLE day
+        //   before visitors consume what the workforce produces
+        // - so one evening sample says nothing; these are day means
+        // - capacity weighted, since capacity moves as buildings level up
         //
-        //   Recreation, standalone   meanOccupancyPct=19.4  gap=-40.6
-        //   Entertainment, mixed     meanOccupancyPct=82.9  gap=+22.9
+        // Measured standalone groups ran 6.5-38.8% against the shipped 0.75.
+        // That gap is what the Occupancy partial lowers breakEven for.
         //
-        // Entertainment runs above break-even and clears. Recreation averages
-        // 19% of its visitor capacity filled against the 75% vanilla asks of
-        // it, so its service accumulates however many customers arrive: the
-        // day and night cycle caps the average far below the requirement, and
-        // no arrival rate reaches it. Lowering m_BreakEvenOccupancy to close
-        // that gap was tried and removed in the same session. 0.60 (1.25x
-        // spend per visitor) left the gap at -40 and cost about 25% against
-        // the build without it, reaching 30 icons in 42.9 minutes where the
-        // unmodified seek levers took 33.7. Closing a 19-against-75 gap needs
-        // roughly 0.19, a 4x multiplier, which would strip the stock from
-        // every healthy venue in the city. It is a vanilla balance problem,
-        // not something this mod can reach; these counters are kept so the
-        // gap can be read directly instead of averaged by hand.
-        //
-        // Rolling 24 hour occupancy, per resource and venue kind. A venue has
-        // to average m_BreakEvenOccupancy of its visitor capacity filled
-        // across a whole day before its visitors consume what its workforce
-        // produces, so a single evening sample says nothing: peak occupancy
-        // and the figure it would have to beat are not comparable. These are.
-        // Capacity weighted rather than a mean of hourly percentages, because
-        // capacity moves during a run as buildings level up and shops come
-        // and go.
+        // NOTE mixed rows: LocationVisitor is a buffer on the BUILDING, so in
+        // mixed-use it also counts residents upstairs. Counts peak at 18:00
+        // and decay overnight. Do not read occupancy or crowding off mixed
+        // rows - standalone only.
         private const int kOccupancyCells = 24;
         private readonly long[] m_OccupancyPresentByHour =
             new long[EconomyUtils.ResourceCount * 3 * kOccupancyCells];
