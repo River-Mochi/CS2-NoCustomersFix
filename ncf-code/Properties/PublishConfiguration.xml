@@ -149,10 +149,9 @@ NCF 通过减少过剩的服务产出、调整购物需求，帮助商业建筑�
 <ChangeLog>
 - Updated for game 1.7.0.
 - Improved retail, leisure and entertainment balancing.
-- Leisure backlogs can clear faster through actual customer visits.
-- Improved leisure destination selection, including cities without park districts.
-- Reduced crowding penalties affecting small and mixed-use venues.
-- Improved employee restoration safety and compatibility with other mods.
+- Fewer wasted leisure trips in cities without park districts.
+- Helps small shops attract more customers, especially in Mixed-use buildings.
+- Improved reliability and mod compatibility.
 </ChangeLog>
 <!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->
 <!--Supported values Public, Private, Unlisted-->
