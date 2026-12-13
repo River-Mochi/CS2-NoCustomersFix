@@ -377,6 +377,8 @@ namespace NoCustomersFix.Systems
         // Last-resort unmask, outside the job. Only runs when records are
         // still queued after the restore pass should have emptied them.
         // Same slot check as the job: never write over a real employee.
+        // No CompleteDependency needed: EntityManager.GetBuffer completes
+        // read+write deps on the type itself, unlike chunk handle reads.
         private void DrainPendingRestores(string reason)
         {
             if (!m_RestoreEntries.IsCreated ||
@@ -634,10 +636,10 @@ namespace NoCustomersFix.Systems
                         // a valid Citizen. The real entry is restored immediately
                         // after ServiceCompanySystem finishes.
                         //
-                        // A save cannot catch this: SaveGameSystem is MainLoop,
-                        // SimulationSystem is LateUpdate, and GameSimulation is
-                        // one uninterrupted loop, so prepare and restore always
-                        // land in the same pass. Phases never nest.
+                        // A save cannot catch the null: SaveGameSystem runs
+                        // in MainLoop, GameSimulation in LateUpdate, and
+                        // phases never nest, so prepare and restore always
+                        // share one pass.
                         employee.m_Worker = Entity.Null;
                         companyEmployees[j] = employee;
 #if DEBUG || NCF_PERF_TEST
