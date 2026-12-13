@@ -32,6 +32,19 @@ namespace NoCustomersFix.Systems
         public Entity m_Company;
         public int m_Index;
         public Game.Companies.Employee m_Employee;
+
+        // Is this slot still the one prepare nulled?
+        // - masked slots keep their level, only m_Worker is cleared
+        // - a real worker there means the buffer moved on (RemoveAtSwapBack)
+        // - a different level means a different employee landed in the slot
+        // Index alone is not enough: restoring over a real employee would
+        // duplicate one citizen and lose another.
+        public readonly bool MatchesMaskedSlot(
+            in Game.Companies.Employee slot)
+        {
+            return slot.m_Worker == Entity.Null &&
+                slot.m_Level == m_Employee.m_Level;
+        }
     }
 
     /// <summary>
@@ -55,6 +68,9 @@ namespace NoCustomersFix.Systems
         private JobHandle m_AdjustJob;
         private JobHandle m_RestoreJob;
 
+        // Release-visible, but capped: a stranded mask should never happen.
+        private int m_StrandedRestoreLogs;
+
 #if DEBUG
         private int m_UpdateCount;
         private int m_WindowPreventiveCompanies;
@@ -70,6 +86,8 @@ namespace NoCustomersFix.Systems
         private long m_PerfMaskedEmployees;
         private long m_PerfRestoredEmployees;
         private long m_PerfSkippedRestorations;
+        private long m_PerfSlotChanged;
+        private long m_PerfStrandedDrained;
         private long m_PerfProductionCandidates;
         private long m_PerfProductionStockChecks;
         private long m_PerfProductionStockRejected;
@@ -122,8 +140,10 @@ namespace NoCustomersFix.Systems
 
 #if DEBUG || NCF_PERF_TEST
             // 0 = preventive companies; 1 = strong companies;
-            // 2 = masked employees; 3 = restored; 4 = skipped restores.
-            m_Counts = new NativeArray<int>(8, Allocator.Persistent);
+            // 2 = masked employees; 3 = restored; 4 = skipped restores;
+            // 5-7 = candidates/stock checks/stock rejected;
+            // 8 = slot no longer ours; 9 = masks drained outside the job.
+            m_Counts = new NativeArray<int>(10, Allocator.Persistent);
 #endif
 
             RequireForUpdate(m_CompanyQuery);
@@ -133,6 +153,11 @@ namespace NoCustomersFix.Systems
         {
             m_RestoreJob.Complete();
             m_AdjustJob.Complete();
+
+            // Unmask before the records are gone. A mod reload or a system
+            // teardown inside a live city would otherwise leave employees
+            // with no worker, and WorkProviderSystem lays those off.
+            DrainPendingRestores("destroy");
 
             if (m_RestoreEntries.IsCreated)
             {
@@ -156,6 +181,15 @@ namespace NoCustomersFix.Systems
             m_RestoreJob.Complete();
             m_AdjustJob.Complete();
 
+            // Do not replay here: these entity ids belong to the world that
+            // was just replaced and can now point at anything.
+            if (m_RestoreEntries.IsCreated && m_RestoreEntries.Count > 0)
+            {
+                LogUtils.Info(
+                    "[NCF-PRODUCTION] dropped " +
+                    $"{m_RestoreEntries.Count} masked employee records on load");
+            }
+
             m_RestoreEntries.Clear();
 #if DEBUG || NCF_PERF_TEST
             for (int index = 0; index < m_Counts.Length; index++)
@@ -178,10 +212,13 @@ namespace NoCustomersFix.Systems
             m_PerfMaskedEmployees = 0;
             m_PerfRestoredEmployees = 0;
             m_PerfSkippedRestorations = 0;
+            m_PerfSlotChanged = 0;
+            m_PerfStrandedDrained = 0;
             m_PerfProductionCandidates = 0;
             m_PerfProductionStockChecks = 0;
             m_PerfProductionStockRejected = 0;
 #endif
+            m_StrandedRestoreLogs = 0;
         }
 
         protected override void OnUpdate()
@@ -196,8 +233,11 @@ namespace NoCustomersFix.Systems
             long perfStarted = System.Diagnostics.Stopwatch.GetTimestamp();
 #endif
             // The previous ServiceCompany pass must be completely restored
-            // before the shared queue is reused.
+            // before the shared queue is reused. Complete the writer too:
+            // if the restore system skipped a pass, m_RestoreJob is stale and
+            // the prepare job may still be filling the queue.
             m_RestoreJob.Complete();
+            m_AdjustJob.Complete();
 #if DEBUG || NCF_PERF_TEST
             long perfWaitFinished = System.Diagnostics.Stopwatch.GetTimestamp();
 
@@ -210,6 +250,8 @@ namespace NoCustomersFix.Systems
             m_PerfProductionCandidates += m_Counts[5];
             m_PerfProductionStockChecks += m_Counts[6];
             m_PerfProductionStockRejected += m_Counts[7];
+            m_PerfSlotChanged += m_Counts[8];
+            m_PerfStrandedDrained += m_Counts[9];
 #endif
 
 #if DEBUG
@@ -231,13 +273,17 @@ namespace NoCustomersFix.Systems
             }
 #endif
 
-            m_RestoreEntries.Clear();
 #if DEBUG || NCF_PERF_TEST
             for (int index = 0; index < m_Counts.Length; index++)
             {
                 m_Counts[index] = 0;
             }
 #endif
+            // Anything still queued was never restored - the restore system
+            // was skipped, disabled or threw. Clearing it here would strand
+            // those employees with no worker. Put them back first.
+            // After the counter reset, so the count survives to be logged.
+            DrainPendingRestores("prepare");
 
             uint updateFrame =
                 SimulationUtils.GetUpdateFrameWithInterval(
@@ -306,6 +352,8 @@ namespace NoCustomersFix.Systems
                     $"maskedEmployees={m_PerfMaskedEmployees} " +
                     $"restoredEmployees={m_PerfRestoredEmployees} " +
                     $"skippedRestorations={m_PerfSkippedRestorations} " +
+                    $"slotChanged={m_PerfSlotChanged} " +
+                    $"strandedDrained={m_PerfStrandedDrained} " +
                     $"candidateCompanies={m_PerfProductionCandidates} " +
                     $"stockChecks={m_PerfProductionStockChecks} " +
                     $"stockRejected={m_PerfProductionStockRejected}");
@@ -317,11 +365,77 @@ namespace NoCustomersFix.Systems
                 m_PerfMaskedEmployees = 0;
                 m_PerfRestoredEmployees = 0;
                 m_PerfSkippedRestorations = 0;
+                m_PerfSlotChanged = 0;
+                m_PerfStrandedDrained = 0;
                 m_PerfProductionCandidates = 0;
                 m_PerfProductionStockChecks = 0;
                 m_PerfProductionStockRejected = 0;
             }
 #endif
+        }
+
+        // Last-resort unmask, outside the job. Only runs when records are
+        // still queued after the restore pass should have emptied them.
+        // Same slot check as the job: never write over a real employee.
+        private void DrainPendingRestores(string reason)
+        {
+            if (!m_RestoreEntries.IsCreated ||
+                m_RestoreEntries.Count == 0)
+            {
+                return;
+            }
+
+            if (World == null ||
+                !World.IsCreated)
+            {
+                m_RestoreEntries.Clear();
+                return;
+            }
+
+            int pending = m_RestoreEntries.Count;
+            int restored = 0;
+
+            while (m_RestoreEntries.TryDequeue(
+                       out CommercialProductionEmployeeRestore restore))
+            {
+                if (!EntityManager.Exists(restore.m_Company) ||
+                    !EntityManager.HasBuffer<Game.Companies.Employee>(
+                        restore.m_Company))
+                {
+                    continue;
+                }
+
+                DynamicBuffer<Game.Companies.Employee> employees =
+                    EntityManager.GetBuffer<Game.Companies.Employee>(
+                        restore.m_Company);
+
+                if (restore.m_Index < 0 ||
+                    restore.m_Index >= employees.Length ||
+                    !restore.MatchesMaskedSlot(employees[restore.m_Index]))
+                {
+                    continue;
+                }
+
+                employees[restore.m_Index] = restore.m_Employee;
+                restored++;
+            }
+
+#if DEBUG || NCF_PERF_TEST
+            if (m_Counts.IsCreated)
+            {
+                m_Counts[9] += restored;
+            }
+#endif
+
+            // Worth seeing in a retail log, but never as a stream.
+            if (m_StrandedRestoreLogs < 3)
+            {
+                m_StrandedRestoreLogs++;
+                LogUtils.Info(
+                    "[NCF-PRODUCTION] " +
+                    $"unmasked {restored}/{pending} employees outside the " +
+                    $"restore pass ({reason}); jobs kept");
+            }
         }
 
         internal void SetRestoreJob(JobHandle restoreJob)
@@ -633,6 +747,17 @@ namespace NoCustomersFix.Systems
                     {
 #if DEBUG || NCF_PERF_TEST
                         m_Counts[4]++;
+#endif
+                        continue;
+                    }
+
+                    // Bounds are not identity. If the slot no longer carries
+                    // our mask, someone reshuffled the buffer and the real
+                    // employee living there now keeps their job.
+                    if (!restore.MatchesMaskedSlot(employees[restore.m_Index]))
+                    {
+#if DEBUG || NCF_PERF_TEST
+                        m_Counts[8]++;
 #endif
                         continue;
                     }

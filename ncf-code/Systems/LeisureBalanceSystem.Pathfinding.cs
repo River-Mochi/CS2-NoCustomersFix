@@ -119,9 +119,15 @@ namespace NoCustomersFix.Systems
             // a city is loaded.
             public bool Observe(float current)
             {
-                if (YieldedToExternal ||
-                    (AppliedByUs && current == LastApplied) ||
-                    current == Baseline)
+                if (YieldedToExternal)
+                {
+                    return false;
+                }
+
+                // While NCF owns the value, judge it by what NCF wrote. A
+                // reset back to Baseline is still somebody else's write, and
+                // comparing against Baseline first would miss it.
+                if (AppliedByUs ? current == LastApplied : current == Baseline)
                 {
                     return false;
                 }

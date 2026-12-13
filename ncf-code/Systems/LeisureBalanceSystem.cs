@@ -56,6 +56,11 @@ namespace NoCustomersFix.Systems
         private bool m_HasBaseline;
         private bool m_AppliedByUs;
 
+        // The other four levers each track their own writer. This one did
+        // not, so it re-based on whatever a second mod wrote and scaled that
+        // again: 128 -> NCF 24 -> their 64 -> NCF 12.
+        private bool m_YieldRandomFactorToExternal;
+
 #if NCF_PERF_TEST
         private const int kPerfLeisureLogScans = 64;
         private int m_PerfLeisureScans;
@@ -237,6 +242,13 @@ namespace NoCustomersFix.Systems
 #endif
 
             int desiredFactor = CalculateDesiredFactor(pressure);
+
+            if (m_YieldRandomFactorToExternal)
+            {
+                // Hands off this one value only. Wellbeing, counter,
+                // occupancy and the pathfind values keep their own owners.
+                desiredFactor = currentFactor;
+            }
 
 #if NCF_PERF_TEST
             if (!Mod.LeisureBoostEnabled)
@@ -628,7 +640,13 @@ namespace NoCustomersFix.Systems
                 m_LastAppliedFactor = currentFactor;
                 m_HasBaseline = true;
                 m_AppliedByUs = false;
+                m_YieldRandomFactorToExternal = false;
 
+                return;
+            }
+
+            if (m_YieldRandomFactorToExternal)
+            {
                 return;
             }
 
@@ -639,20 +657,27 @@ namespace NoCustomersFix.Systems
                     return;
                 }
 
-                // Another mod changed the value after NCF applied its value.
-                // Treat that value as the new baseline instead of overwriting it.
+                // Another writer took it over. Back off for the session.
                 m_BaselineFactor = currentFactor;
                 m_LastAppliedFactor = currentFactor;
                 m_AppliedByUs = false;
+                m_YieldRandomFactorToExternal = true;
+                LogUtils.Info(
+                    "[NCF-LEISURE] yielding random factor to external " +
+                    $"value={currentFactor}");
 
                 return;
             }
 
             if (currentFactor != m_BaselineFactor)
             {
-                // NCF is inactive, so an external change becomes the new baseline.
+                // Changed while NCF was idle: still not ours to scale.
                 m_BaselineFactor = currentFactor;
                 m_LastAppliedFactor = currentFactor;
+                m_YieldRandomFactorToExternal = true;
+                LogUtils.Info(
+                    "[NCF-LEISURE] yielding random factor to external " +
+                    $"value={currentFactor}");
             }
         }
 
@@ -746,6 +771,7 @@ namespace NoCustomersFix.Systems
             m_LastAppliedFactor = 0;
             m_HasBaseline = false;
             m_AppliedByUs = false;
+            m_YieldRandomFactorToExternal = false;
 
 #if DEBUG
             m_LastLoggedMedium = -1;
