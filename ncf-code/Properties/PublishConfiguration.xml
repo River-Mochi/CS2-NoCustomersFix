@@ -32,7 +32,7 @@ Leisure businesses provide meals, entertainment or recreation. Several things wo
 * Citizens can seek **park-district leisure** (city park, zoo, nature reserve, amusement park) even when the city has no park district. Those searches can fail instead of finding another leisure destination.
 * If you own Park Adventures, create at least one park district. Otherwise, some leisure trips may fail because citizens can't find their chosen activity.
 * **Mixed-use buildings with leisure shops** (like meals) have much smaller visitor capacities. The new crowding penalty in 1.7.0 makes them look busy even with just a few customers, causing citizens to choose other venues instead and leading to more NEC icons in mixed-use leisure businesses.
-*   **Large signature buildings can compete with smaller shops.** In the test city, **8 signature leisure buildings out of 79 held 51% of leisure visitor capacity**. On top of that, the game decides whether a venue looks busy by *percentage* full, not by empty seats. So a 180-seat signature venue that is only a third full receives a lower crowding penalty, while a 3-seat corner cafe that is two thirds full receives a stronger crowding penalty. Large landmarks can therefore compete heavily with smaller shops. If your city has many signature buildings, reducing excess leisure capacity may help.
+* **Large signature buildings can compete with smaller shops.** In the test city, **8 signature leisure buildings out of 79 held 51% of leisure visitor capacity**. On top of that, the game decides whether a venue looks busy by *percentage* full, not by empty seats. So a 180-seat signature venue that is only a third full receives a lower crowding penalty, while a 3-seat corner cafe that is two thirds full receives a stronger crowding penalty. Large landmarks can therefore compete heavily with smaller shops. If your city has many signature buildings, reducing excess leisure capacity may help.
 
 NCF makes it easier for leisure seekers to find alternative destinations, favors venues with unused Service, and eases the crowding penalty that can disadvantage small shops. Under strong pressure, actual leisure visits also consume more Service.
 
@@ -41,10 +41,10 @@ NCF makes it easier for leisure seekers to find alternative destinations, favors
 
 ### How this mod helps
 
-*   ✅ Reduces excess Service production starting at 80% for most shops, earlier for mixed-use shops, without changing hiring targets.
-*   ✅ Limits extra shopping requests to spread corrective demand over time. Uses existing citizens, no fake shoppers.
-*   ✅ Helps both Retail and Leisure businesses (meals, entertainment, recreation).
-*   ✅ Helps Hotels fill empty rooms using existing tourists, not magic.
+* ✅ Reduces excess Service production starting at 80% for most shops, earlier for mixed-use shops, without changing hiring targets.
+* ✅ Spreads out extra shopping to help avoid sudden waves of shoppers and traffic. Uses existing citizens, no fake shoppers.
+* ✅ Helps both Retail and Leisure businesses (meals, entertainment, recreation).
+* ✅ Helps Hotels fill empty rooms using existing tourists, not magic.
 
 ### Real test results 🎉
 
