@@ -184,12 +184,12 @@ NCF 现在会将这些迷失的休闲需求引导到真正积压服务的场所�
 <RequiredDLC Value="" />
 <!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
 <ChangeLog>
-- Leisure: citizens who set out for park-district leisure in a city with no park district are now steered to real venues instead of losing the trip.
-- Leisure: more citizens with unmet leisure needs go out while venues sit on unsold Service, and the fullest venues are preferred.
-- Mixed-use buildings: eased the crowding penalty that made small shop units look full before they were.
-- Measured on 1.7.0 saves carried over from 1.6.4: 239 icons to 8 in 15 minutes (retail), 65 icons to 25 in about 25 minutes and still falling (leisure backlog).
-- Leisure: lowered the occupancy that venue service use is priced against while shops are struggling, so each visitor consumes more and a backlog drains faster. Returns to vanilla as the city recovers.
-- Keeps vanilla shop pricing and destination choice; every value returns to vanilla once the city is healthy.
+- Updated for game 1.7.0.
+- Fixes "no customers" icons on leisure and entertainment shops.
+- Leisure backlogs clear faster.
+- No more wasted trips hunting for a park district you don't have.
+- Small shops in mixed-use buildings no longer look full when they aren't.
+- Compatibility: steps aside if another mod changes the same setting.
 </ChangeLog>
 <!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->
 <!--Supported values Public, Private, Unlisted-->
