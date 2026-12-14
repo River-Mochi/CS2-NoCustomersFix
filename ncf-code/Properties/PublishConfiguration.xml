@@ -33,7 +33,7 @@ Several things work against Leisure businesses now (meals, entertainment, recrea
 * Mixed-use buildings with leisure shops (like meals) have much smaller visitor capacities. The new crowding penalty in 1.7.0 makes them look busy even with just a few customers, causing citizens to choose other venues instead and leads to more NEC icons for Mixed-buildings with any Leisure commercial type.
 * **Large signature buildings can compete with smaller shops.** In the test city, **8 signature leisure buildings out of 79 held 51% of leisure visitor capacity**. And, the game decides whether a venue looks busy by percentage full, not by empty seats. So a 180-seat Signature venue that is only 1/3 full receives a lower crowding penalty, while a small 3-seat corner cafe that is 2/3 full receives a stronger crowding penalty. Large landmarks can therefore compete heavily with smaller shops. If your city has many signature buildings, reducing excess leisure capacity may help. This mod helps if you don't want to remove them all - just let it run a bit.
 
-NCF helps customers find struggling leisure shops and reduces the crowding penalty for small venues. Visits also use more Service when needed.
+NCF helps struggling leisure shops attract customers and reduces the crowding penalty for small venues.
 
 * **Leisure takes longer to fix than retail.** A leisure backlog needs real customer activity to drain, so recovery can take much longer.
 * Allow extra time for leisure, especially in cities with a large backlog.
@@ -41,7 +41,7 @@ NCF helps customers find struggling leisure shops and reduces the crowding penal
 ### How this mod helps
 
 * ✅ Reduces excess Service production starting at 80% for most shops, earlier for mixed-use shops, without changing hiring targets.
-* ✅ Spreads out extra shopping to help avoid sudden waves of shoppers and traffic. Uses existing citizens, no fake shoppers.
+* ✅ Spreads out extra shopping to help avoid sudden waves of shoppers and traffic. Uses existing citizens, no fake shoppers. Visits also use more Service when needed.
 * ✅ Helps both Retail and Leisure businesses (meals, entertainment, recreation).
 * ✅ Helps Hotels fill empty rooms using existing tourists, not magic.
 
@@ -97,8 +97,6 @@ Some remaining NEC warnings were on oversized **signature buildings**, including
 *   RiverMochi: mod author
 *   Sunny Scunny: testing
 
-tags: notification icons, no customers, commercial demand
-
 ┌───────────────────────────────────────────────┐
 
 **🛒 满城都是“顾客不足”警告？增加人口也不一定能解决！**
@@ -142,6 +140,8 @@ NCF 帮助商店减少闲置服务，吸引更多顾客。
 作者：River-Mochi
 
 **喜欢这个模组？欢迎点个赞 👍！感谢支持！**
+
+tags: notification icons, no customers, commercial demand
 </LongDescription>
 <!--Thumbnail-->
 <Thumbnail Value="Properties/Thumbnail01.jpg" />
