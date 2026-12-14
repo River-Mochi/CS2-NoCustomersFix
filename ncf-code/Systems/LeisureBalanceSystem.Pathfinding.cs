@@ -84,25 +84,6 @@ namespace NoCustomersFix.Systems
         private const float kStrongCapacityScale = 0.40f;
         private const float kMinCapacityPenalty = 150f;
 
-        // m_ReservedOverflowPenalty is the other occupancy curve, and measured
-        // in city it is the one that actually decides small venues:
-        // lerp(0, y, saturate(claimed - m_CapacityHardCapMultiplier)), where
-        // claimed counts citizens already on their way.
-        // - the hard cap ships at 1.00, not the 2.00 in the prefab source, so
-        //   the ramp starts the moment commitments reach capacity
-        // - traced candidates: it fired on ~13% of scored venues, averaging
-        //   ~4300-4900 of its 8000 ceiling, while m_CapacityPenalty averaged
-        //   3-27 over the same windows
-        // - at that size it cancels the whole kStrongFullStoreBonus, so an
-        //   empty small shop loses its bonus as soon as a few citizens commit
-        // Scaling the ceiling keeps the shape and the deterrent, but stops it
-        // from drowning out every other preference. The floor stays well above
-        // the other penalties: over-committing must still cost more than
-        // picking a worse venue type.
-        private const float kMediumReservedScale = 0.70f;
-        private const float kStrongReservedScale = 0.40f;
-        private const float kMinReservedPenalty = 2000f;
-
         private EntityQuery m_LeisurePathfindParametersQuery;
         private EntityQuery m_LeisureDistrictPresenceQuery;
         private Entity m_PathfindParametersEntity = Entity.Null;
@@ -111,7 +92,6 @@ namespace NoCustomersFix.Systems
         private BiasedValue m_WrongTypeBias;
         private BiasedValue m_RandomBias;
         private BiasedValue m_CapacityBias;
-        private BiasedValue m_ReservedBias;
         private int m_LastLoggedStoreFillMode = -1;
         private int m_LastLoggedPathfindQueryCount = -1;
 
@@ -219,8 +199,7 @@ namespace NoCustomersFix.Systems
             if (m_StoreFillBias.YieldedToExternal &&
                 m_WrongTypeBias.YieldedToExternal &&
                 m_RandomBias.YieldedToExternal &&
-                m_CapacityBias.YieldedToExternal &&
-                m_ReservedBias.YieldedToExternal)
+                m_CapacityBias.YieldedToExternal)
             {
                 return;
             }
@@ -246,9 +225,7 @@ namespace NoCustomersFix.Systems
             float2 capacity = parameters.m_CapacityPenalty;
             float wrongType = parameters.m_WrongLeisureTypePenalty;
             float randomMax = parameters.m_BaseRandomMaxPenalty;
-            float2 reserved = parameters.m_ReservedOverflowPenalty;
-            RefreshPathfindBaselines(
-                entity, storeFill.x, wrongType, randomMax, capacity.y, reserved.y);
+            RefreshPathfindBaselines(entity, storeFill.x, wrongType, randomMax, capacity.y);
 
             int mode = ShouldUseStrongMode(pressure) ? 2 :
                 pressure.StrongCount > 0 || pressure.MediumCount > 0 ? 1 : 0;
@@ -315,21 +292,6 @@ namespace NoCustomersFix.Systems
                 changed = true;
             }
 
-            // Same guard as the capacity range: x is the cost at the cap and y
-            // one capacity's worth beyond it, so y must stay at or above x.
-            float reservedScale = !Mod.MixedUseCrowdingReliefEnabled ? 1f :
-                mode == 2 ? kStrongReservedScale :
-                mode == 1 ? kMediumReservedScale : 1f;
-            if (reserved.x <= reserved.y &&
-                TryScaleDown(
-                    ref m_ReservedBias, reserved.y, reservedScale,
-                    kMinReservedPenalty, reserved.x, out float newReserved))
-            {
-                parameters.m_ReservedOverflowPenalty =
-                    new float2(reserved.x, newReserved);
-                changed = true;
-            }
-
             if (changed)
             {
                 EntityManager.SetComponentData(entity, parameters);
@@ -355,9 +317,7 @@ namespace NoCustomersFix.Systems
                     $"randomMax={randomMax:F0}->{m_RandomBias.LastApplied:F0} " +
                     $"(baseline={m_RandomBias.Baseline:F0}) " +
                     $"capacityY={capacity.y:F0}->{m_CapacityBias.LastApplied:F0} " +
-                    $"(baseline={m_CapacityBias.Baseline:F0}) " +
-                    $"reservedY={reserved.y:F0}->{m_ReservedBias.LastApplied:F0} " +
-                    $"(baseline={m_ReservedBias.Baseline:F0})");
+                    $"(baseline={m_CapacityBias.Baseline:F0})");
             }
         }
 
@@ -389,8 +349,7 @@ namespace NoCustomersFix.Systems
             float storeFillX,
             float wrongType,
             float randomMax,
-            float capacityY,
-            float reservedY)
+            float capacityY)
         {
             if (!m_HasPathfindBaselines || entity != m_PathfindParametersEntity)
             {
@@ -399,14 +358,12 @@ namespace NoCustomersFix.Systems
                 m_WrongTypeBias.Capture(wrongType);
                 m_RandomBias.Capture(randomMax);
                 m_CapacityBias.Capture(capacityY);
-                m_ReservedBias.Capture(reservedY);
                 m_HasPathfindBaselines = true;
                 m_LastLoggedStoreFillMode = -1;
                 LogUtils.Info(
                     "[NCF-LEISURE-DESTINATION] baseline " +
                     $"storeFillX={storeFillX:F1} wrongType={wrongType:F1} " +
-                    $"randomMax={randomMax:F1} capacityY={capacityY:F1} " +
-                    $"reservedY={reservedY:F1}");
+                    $"randomMax={randomMax:F1} capacityY={capacityY:F1}");
                 return;
             }
 
@@ -414,7 +371,6 @@ namespace NoCustomersFix.Systems
             yielded |= m_WrongTypeBias.Observe(wrongType);
             yielded |= m_RandomBias.Observe(randomMax);
             yielded |= m_CapacityBias.Observe(capacityY);
-            yielded |= m_ReservedBias.Observe(reservedY);
             if (yielded)
             {
                 m_LastLoggedStoreFillMode = -1;
@@ -423,8 +379,7 @@ namespace NoCustomersFix.Systems
                     $"storeFillX={storeFillX:F1}/{m_StoreFillBias.YieldedToExternal} " +
                     $"wrongType={wrongType:F1}/{m_WrongTypeBias.YieldedToExternal} " +
                     $"randomMax={randomMax:F1}/{m_RandomBias.YieldedToExternal} " +
-                    $"capacityY={capacityY:F1}/{m_CapacityBias.YieldedToExternal} " +
-                    $"reservedY={reservedY:F1}/{m_ReservedBias.YieldedToExternal}");
+                    $"capacityY={capacityY:F1}/{m_CapacityBias.YieldedToExternal}");
             }
         }
 
@@ -440,7 +395,6 @@ namespace NoCustomersFix.Systems
                 m_WrongTypeBias.AppliedByUs = false;
                 m_RandomBias.AppliedByUs = false;
                 m_CapacityBias.AppliedByUs = false;
-                m_ReservedBias.AppliedByUs = false;
                 return;
             }
 
@@ -449,7 +403,6 @@ namespace NoCustomersFix.Systems
                     m_PathfindParametersEntity);
             float2 storeFill = parameters.m_StoreFillPenalty;
             float2 capacity = parameters.m_CapacityPenalty;
-            float2 reserved = parameters.m_ReservedOverflowPenalty;
             bool restored = false;
 
             if (m_StoreFillBias.TryRestore(storeFill.x, out float storeFillX))
@@ -478,13 +431,6 @@ namespace NoCustomersFix.Systems
                 restored = true;
             }
 
-            if (m_ReservedBias.TryRestore(reserved.y, out float reservedY))
-            {
-                parameters.m_ReservedOverflowPenalty =
-                    new float2(reserved.x, reservedY);
-                restored = true;
-            }
-
             if (restored)
             {
                 EntityManager.SetComponentData(
@@ -494,8 +440,7 @@ namespace NoCustomersFix.Systems
                     $"storeFillX={m_StoreFillBias.Baseline:F0} " +
                     $"wrongType={m_WrongTypeBias.Baseline:F0} " +
                     $"randomMax={m_RandomBias.Baseline:F0} " +
-                    $"capacityY={m_CapacityBias.Baseline:F0} " +
-                    $"reservedY={m_ReservedBias.Baseline:F0}");
+                    $"capacityY={m_CapacityBias.Baseline:F0}");
             }
         }
 
@@ -506,7 +451,6 @@ namespace NoCustomersFix.Systems
             m_WrongTypeBias = default;
             m_RandomBias = default;
             m_CapacityBias = default;
-            m_ReservedBias = default;
             m_HasPathfindBaselines = false;
             m_LastLoggedStoreFillMode = -1;
             m_LastLoggedPathfindQueryCount = -1;
