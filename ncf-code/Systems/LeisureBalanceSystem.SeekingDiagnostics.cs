@@ -44,6 +44,7 @@ namespace NoCustomersFix.Systems
             m_VanillaCountersUnavailable = false;
             m_SearchCounters = null;
             m_TargetCounters = null;
+            ResetCandidateTrace();
         }
 
         private void LogSeekDiagnostics(int desiredFactor)
@@ -89,6 +90,7 @@ namespace NoCustomersFix.Systems
 
             LogVanillaSearchCounters(context, comparable);
             LogPathfindParameters(context);
+            LogCandidateTrace(context);
             double elapsedMs = (System.Diagnostics.Stopwatch.GetTimestamp() - started) *
                 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             LogUtils.Info($"[NCF-PERF-SEEK-DIAGNOSTICS] {context} scanMs={elapsedMs:F2}");
