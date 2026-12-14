@@ -127,6 +127,7 @@ namespace NoCustomersFix.Systems
             m_TargetTimeSystem =
                 World.GetOrCreateSystemManaged<Game.Simulation.TimeSystem>();
             CreateTouristDiagnosticQuery();
+            CreateCandidateTraceQueries();
 #endif
             RequireForUpdate(m_LeisureParametersQuery);
         }
