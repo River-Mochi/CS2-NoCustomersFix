@@ -169,11 +169,8 @@ NCF 改善休闲目的地选择，减少无效出行，缓解拥挤惩罚，帮�
 <RequiredDLC Value="" />
 <!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
 <ChangeLog>
-- Updated for game 1.7.0.
-- Improved retail, leisure and entertainment balancing.
-- Fewer wasted leisure trips in cities without park districts.
-- Helps small shops attract more customers, especially in mixed-use buildings.
-- Improved reliability and mod compatibility.
+- Updated for game patch 1.7.0.
+- NEC warnings on leisure and entertainment clear faster and shops recover sooner.
 </ChangeLog>
 <!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->
 <!--Supported values Public, Private, Unlisted-->
