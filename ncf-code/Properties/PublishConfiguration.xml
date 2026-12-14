@@ -160,7 +160,7 @@ NCF 改善休闲目的地选择，减少无效出行，缓解拥挤惩罚，帮�
 <!--Link to the forum post where the mod can be discussed-->
 <ForumLink Value="" />
 <!--Version of the mod-->
-<ModVersion Value="0.8.0" />
+<ModVersion Value="0.8.1" />
 <!--Recommended version of the base game to use the mod-->
 <GameVersion Value="1.7.*" />
 <!--Dependency for the mod, can be set multiple times-->
