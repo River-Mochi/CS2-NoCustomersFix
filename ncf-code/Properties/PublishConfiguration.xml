@@ -56,9 +56,9 @@ NCF mod helps struggling shops recover by balancing production and shopping. No 
 *   65 → **20** in ~30 minutes
 *   65 → **4** in ~60 minutes
 
-### New 1.7.0 Leisure businesses 🎡
+### 1.7.0 Leisure business changes 🎡
 
-Several things work against Leisure businesses now (meals, entertainment, recreation). NCF helps them too.
+Several new things can work against Leisure commercial (meals, entertainment, recreation). NCF helps them too.
 
 *   Citizens can seek **park-district leisure** (city park, zoo, nature reserve, amusement park) even when the city has no park district. Those searches can fail instead of finding another leisure destination.
 *   If you own Park Adventures, create at least one park district. Otherwise, some leisure trips may fail because citizens can't find their chosen activity.
