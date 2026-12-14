@@ -19,9 +19,24 @@ namespace NoCustomersFix.Systems
         //   usePerDay = production / max(1, capacity * breakEven)
         // - pure divisor on consumption per visitor, nothing else
         // - shipped 0.75, but measured occupancy was 6.5-38.8% standalone
-        // - 0.60 = 25% more drain per visitor, 89 -> 71 visitor-hours
         // - strong mode only; medium hands it back to vanilla
-        private const float kStrongBreakEvenOccupancy = 0.60f;
+        //
+        // 0.40 (was 0.60). Vanilla assumes a venue breaks even at 75%
+        // occupancy; measured occupancy is 6.5-44%, so that was never the city
+        // it describes. This is the lever that actually clears NEC icons:
+        // LeisureSystem.cs:678-680 prices a real visit from the same helper, so
+        // each visit sells 1.88x vanilla at the same price, draining both the
+        // service pool and the stock the warning tests - and paying the company
+        // for it. Not suppression: customers buy more and pay more.
+        //
+        // Measured on MOKU, 25 min, relief off, matched game hours:
+        // - 0.60: 65 -> 46 icons, 52 at h04, then flat
+        // - 0.40: 65 -> 29 icons, 41 at h04, still falling
+        // - mean leisure profit -29928 (92% negative) -> -1621 (59%)
+        // - notEnoughService stayed 0, so no venue ran its pool dry
+        // Going lower risks that: watch notEnoughService in the candidate
+        // trace before touching it again.
+        private const float kStrongBreakEvenOccupancy = 0.40f;
         private const float kBreakEvenEpsilon = 0.0005f;
 
         private Entity m_BreakEvenEntity;
