@@ -26,14 +26,15 @@ NCF mod helps struggling shops recover by balancing production and shopping. No 
 
 ### New in 1.7.0 leisure businesses 🎡
 
-Leisure business includes meals, entertainment or recreation. Several things work against those businesses now.
+Several things work against Leisure businesses now (meals, entertainment, recreation). NCF helps them recover too.
 
 * Citizens can seek **park-district leisure** (city park, zoo, nature reserve, amusement park) even when the city has no park district. Those searches can fail instead of finding another leisure destination.
 * If you own Park Adventures, create at least one park district. Otherwise, some leisure trips may fail because citizens can't find their chosen activity.
 * Mixed-use buildings with leisure shops (like meals) have much smaller visitor capacities. The new crowding penalty in 1.7.0 makes them look busy even with just a few customers, causing citizens to choose other venues instead and leads to more NEC icons for Mixed-buildings with any Leisure commercial type.
 * **Large signature buildings can compete with smaller shops.** In the test city, **8 signature leisure buildings out of 79 held 51% of leisure visitor capacity**. And, the game decides whether a venue looks busy by percentage full, not by empty seats. So a 180-seat Signature venue that is only 1/3 full receives a lower crowding penalty, while a small 3-seat corner cafe that is 2/3 full receives a stronger crowding penalty. Large landmarks can therefore compete heavily with smaller shops. If your city has many signature buildings, reducing excess leisure capacity may help. This mod helps if you don't want to remove them all - just let it run a bit.
 
-NCF makes it easier for leisure seekers to find alternative destinations, favors venues with unused Service, and eases the crowding penalty that can disadvantage small shops. Under strong pressure, actual leisure visits also consume more Service.
+NCF makes it easier for leisure seekers to find alternative destinations, favors venues with unused Service, and eases the crowding penalty that can disadvantage small shops.
+Under strong pressure, actual leisure visits also consume more Service.
 
 * **Leisure takes longer to fix than retail.** A leisure backlog needs real customer activity to drain, so recovery can take much longer.
 * Allow extra time for leisure, especially in cities with a large backlog.
@@ -55,8 +56,8 @@ NCF makes it easier for leisure seekers to find alternative destinations, favors
 **1.7.0, leisure backlog** (65 icons, all leisure)
 
 * 65 → **20** in ~30 minutes
-* Times depend on the speed your city runs. Slower simulation speeds generally mean longer recovery times.
-* Left running longer, the city reached **4** after 2 hours at normal speed.
+* Times depend on the speed your city runs.
+* Left running longer, the city reached **4** after 1 hours at normal speed.
 
 Both cities were built before 1.7.0 and carried over, with no park district.
 
@@ -156,7 +157,7 @@ NCF 改善休闲目的地选择，减少无效出行，缓解拥挤惩罚，帮�
 <Screenshot Value="Properties/20-image-After.jpg"/>
 <Screenshot Value="Properties/25-image-Chart.jpg"/>
 <!--Tag, can be set multiple times-->
-<Tag Value="" />
+<Tag Value="Code Mod" />
 <!--Link to the forum post where the mod can be discussed-->
 <ForumLink Value="" />
 <!--Version of the mod-->
