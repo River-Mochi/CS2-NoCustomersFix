@@ -59,8 +59,8 @@ NCF mod helps struggling shops recover by balancing production and shopping. No 
 
 Several new things can work against Leisure commercial (meals, entertainment, recreation). NCF helps them too.
 
-*   Citizens can seek **park-district leisure** (city park, zoo, nature reserve, amusement park) even when the city has no park district. Those searches can fail instead of finding another leisure destination.
-*   If you own Park Adventures, create at least one park district. Otherwise, some leisure trips may fail because citizens can't find their chosen activity.
+*   Citizens can seek **park-district leisure** (CityPark2, Zoo, NatureReserve, AmusementPark) when there is no park district or DLC installed. In test cities, ~40% of leisure requests asked for one of the four types. Those searches find nothing as there is no precondition check for a park-district (m_LeisureDistrictChance ships at 0.400, source default is 0.2).
+*  NCF mod adjusts for these issues until the game fixes it. If you own Park Adventures, create at least one park district.
 *   Mixed-use buildings with leisure shops (like meals) have much smaller visitor capacities. The new crowding penalty in 1.7.0 makes them look busy even with just a few customers, causing citizens to choose other venues instead and leads to more NEC icons for Mixed-buildings of Leisure commercial type.
 *   **Large Signature buildings can compete with smaller shops.** In the test city, **8 signature leisure buildings out of 79 held 51% of leisure visitor capacity**. And, the game decides whether a venue looks busy by percentage full, not by empty seats. So a 180-seat Signature venue that is only 1/3 full receives a lower crowding penalty, while a small 3-seat corner cafe that is 2/3 full receives a stronger crowding penalty. Large landmarks can therefore compete heavily with smaller shops. If your city has many signature buildings, reducing excess leisure capacity may help. This mod helps if you don't want to remove them all - just let it run a bit.
 
@@ -79,7 +79,7 @@ NCF helps struggling leisure shops attract customers and reduces the crowding pe
 *   Compatible with EconomyEX mod.
 *   To avoid conflicts, NCF skips its own hotel bookings when it detects active booking systems from Custom Tourism or Tourism Overhaul. Tourism mods may change the economy. If you just want more tourists, Custom Tourism is less invasive option that doesn't try to alter the economy as much.
 *   Excess unused Service is a key condition for NEC warnings, and some mods unwittingly increase it.
-*   **Other mods can work against NCF** by increasing commercial workers or Service production, leading to more unsold Service faster than citizens can use it.
+*   **Other mods can work against NCF** and the game by increasing commercial workers or Service production, leading to more unsold Service faster than citizens can use it.
 
 ### Credits and Thanks
 
