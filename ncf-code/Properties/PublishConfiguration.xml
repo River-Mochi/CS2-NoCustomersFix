@@ -59,16 +59,15 @@ NCF mod helps struggling shops by balancing production and shopping. No fake sho
 
 New things can work against Leisure commercial (meals, entertainment, recreation).
 
-* **Park districts:** In test cities, ~40% of leisure searches can target park activities (CityPark2, Zoo, NatureReserve, AmusementPark), even without a park district or DLC installed.
-There is no precondition check for a park-district (m_LeisureDistrictChance ships at 0.400, source default is 0.2).
+* **Park districts:** In test cities, ~40% of leisure searches can target park activities (CityPark2, Zoo, NatureReserve, AmusementPark), even without a park district or DLC installed. Reference: no precondition check for park-district (m_LeisureDistrictChance ships at 0.400, source default is 0.2).
 * NCF mod adjusts for these issues until the game fixes it. If you own Park Adventures, create at least one park district.
 * Mixed-use leisure shops: new crowding penalty in 1.7.0 makes them look busy even with just a few customers, sending customers elsewhere and triggering more NEC icons.
-* **Signature buildings can squeeze out smaller shops.** In one test city, just 8 signature out of 79 held 51% of leisure visitor capacity. The game decides whether a venue looks busy by percentage full, not by empty seats.
+* **Signature buildings can squeeze out smaller shops.** In one test city, just 8 signature buildings out of 79 held 51% of leisure visitor capacity. The game decides whether a venue looks busy by percentage full, not by empty seats.
 So a 180-seat Signature venue with 60 shoppers receives a lower crowding penalty, while a small 3-seat corner cafe that is 2/3 full receives a stronger crowding penalty. Large landmarks can compete heavily with smaller shops. If your city has many signature buildings, reducing excess may help. This mod helps if you don't want to remove them all - just let it run a bit.
 
 NCF helps struggling shops attract customers and reduces the crowding penalty for small venues.
 
-*   Leisure backlog needs real customer activity to drain, so it can take longer, just let the mod run, it's slow on purpose to work hand-in-hand with vanilla. Test cities took 30-70 minutes to reduce most NEC icons and then they stayed under 5-10.
+*   Leisure backlog needs real customer activity to drain, so it can take longer, just let the mod run, it's slow on purpose to work hand-in-hand with vanilla. Test cities took 30-70 minutes to reduce most NEC icons and then they stayed under ~4-10.
 
 ### Support and Feedback
 
