@@ -63,7 +63,7 @@ New changes can work against Leisure commercial (meals, entertainment, recreatio
 * NCF adjusts for these issues until the game fixes it. If you own Park Adventures, create at least one park district.
 * **Mixed-use leisure shops**: the new crowding penalty makes them look busy even with just a few customers, sending them elsewhere and triggering more NEC icons for Mixed buildings.
 * **Signature buildings can squeeze out smaller shops.** In a test city, just 8 signature buildings out of 79 held 51% of leisure visitor capacity. The game decides crowding by percentage full, not by vacant visitor seats. A 180-seat Signature venue with 60 shoppers receives a lower crowding penalty than a small 3-seat corner cafe with 2 shoppers.
-1
+
 NCF helps struggling shops attract customers, reduces the crowding penalty for small Ma and Pa shops to help them survive Signature commercial pressure.
 
 *   Leisure backlog needs real customer visits to drain. Recovery is gradual on purpose to work with vanilla. Test cities took 30–70 minutes to clear most NEC icons, then stayed below 4–10.
