@@ -34,13 +34,12 @@ NCF mod helps struggling shops recover by balancing production and shopping. No 
 ### What to expect
 
 *   **Install and play!** No Options settings needed.
-*   Allow **15 to 60 minutes** initially for warning icons to adjust.
+*   Allow **15 to 60 minutes** initially for warnings.
 *   Leisure warnings on older saves may take longer. In our tests, many cleared within 30 to 45 minutes, with further improvement over a few hours. Results vary by city and actual simulation speed.
-*   A few remaining warnings? Check road access or remove excess shops. NCF doesn't hide legit problems.
+*   A few remaining warnings? Check road access or remove a few shops. NCF doesn't hide legit problems and works with vanilla instead of fighting it.
 *   Recommended: mod [City Watchdog](https://mods.paradoxplaza.com/mods/144908/Windows) to track NEC totals (see screenshot). Just add a "blue star" next to "Not Enough Customers".
-*   Safe to remove anytime, returns to vanilla. No Harmony patch means more compatible with other mods and the game.
-*   NCF is intended to help until the game fixes commercial balancing in the future.
-*   NCF works with vanilla rather than hiding warnings. NCF does not hide an icon where a building has a legit problem like poor access.
+*   Safe to remove anytime, returns to vanilla. No Harmony patch means more compatible with game.
+*   NCF is an option until the game adjusts commercial balancing in the future.
 
 **Tips:** full commercial demand bar doesn't mean your citizens can support more shops! It means companies are looking for space, not that every new shop will have enough customers.
 
