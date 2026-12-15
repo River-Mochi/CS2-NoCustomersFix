@@ -14,7 +14,7 @@
 
 **Adding more citizens doesn't always fix it!**
 
-NCF mod helps struggling shops recover by balancing production and shopping. No fake shoppers, no complicated settings!
+NCF mod helps struggling shops by balancing production and shopping. No fake shoppers, no complicated settings!
 
 ### Why does vanilla struggle?
 
@@ -63,12 +63,12 @@ New things can work against Leisure commercial (meals, entertainment, recreation
 There is no precondition check for a park-district (m_LeisureDistrictChance ships at 0.400, source default is 0.2).
 * NCF mod adjusts for these issues until the game fixes it. If you own Park Adventures, create at least one park district.
 * Mixed-use leisure shops: new crowding penalty in 1.7.0 makes them look busy even with just a few customers, sending customers elsewhere and triggering more NEC icons.
-* **Signature buildings can compete with smaller shops.** In the test city, just 8 signature leisure buildings out of 79 held 51% of leisure visitor capacity. The game decides whether a venue looks busy by percentage full, not by empty seats.
-So a 180-seat Signature venue that hovered up 60 shoppers receives a lower crowding penalty, while a small 3-seat corner cafe that is 2/3 full receives a stronger crowding penalty. Large landmarks can compete heavily with smaller shops. If your city has many signature buildings, reducing excess may help. This mod helps if you don't want to remove them all - just let it run a bit.
+* **Signature buildings can squeeze out smaller shops.** In one test city, just 8 signature out of 79 held 51% of leisure visitor capacity. The game decides whether a venue looks busy by percentage full, not by empty seats.
+So a 180-seat Signature venue with 60 shoppers receives a lower crowding penalty, while a small 3-seat corner cafe that is 2/3 full receives a stronger crowding penalty. Large landmarks can compete heavily with smaller shops. If your city has many signature buildings, reducing excess may help. This mod helps if you don't want to remove them all - just let it run a bit.
 
 NCF helps struggling shops attract customers and reduces the crowding penalty for small venues.
 
-*   Leisure backlog needs real customer activity to drain, so recovery can take a bit longer, just let the mod run, it's slow on purpose to work hand-in-hand with vanilla. Test cities took 30-70 minutes to reduce most NEC icons and then they stayed under 4-5.
+*   Leisure backlog needs real customer activity to drain, so it can take longer, just let the mod run, it's slow on purpose to work hand-in-hand with vanilla. Test cities took 30-70 minutes to reduce most NEC icons and then they stayed under 5-10.
 
 ### Support and Feedback
 
