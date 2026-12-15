@@ -60,7 +60,7 @@ NCF mod helps struggling shops by balancing production and shopping. No fake sho
 New changes can work against Leisure commercial (meals, entertainment, recreation).
 
 * **Park districts:** In test cities, ~40% of leisure requests can target park activities (CityPark2, Zoo, NatureReserve, AmusementPark), even without a park district or DLC installed. Without a park district, these requests fail (ref: m_LeisureDistrictChance ships at 0.400, source default is 0.2).
-* NCF adjusts for these issues until the game fixes it. If you own Park Adventures, create at least one park district.
+* NCF adjusts for this issue until the game fixes it. If you own Park Adventures, create at least one park district.
 * **Mixed-use leisure shops**: the new crowding penalty makes them look busy even with just a few customers, sending them elsewhere and triggering more NEC icons for Mixed buildings.
 * **Signature buildings can squeeze out smaller shops.** In a test city, just 8 signature buildings out of 79 held 51% of leisure visitor capacity. The game decides crowding by percentage full, not by vacant visitor seats. A 180-seat Signature venue with 60 shoppers receives a lower crowding penalty than a small 3-seat corner cafe with 2 shoppers.
 
